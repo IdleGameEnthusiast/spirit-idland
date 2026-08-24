@@ -1278,15 +1278,24 @@ button.reset {
 .ability-tier.tier-fold {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.25rem;
+  /* No padding of its own: the chip it replaced was a bare span, and the row has no width to
+     spare next to a price that must stay on one line. The caret is the only thing it adds. */
   margin: 0;
-  padding: 0.1rem 0.15rem;
+  padding: 0;
   border: 0;
   border-radius: 4px;
   background: transparent;
   font-family: inherit;
+  /* The label is uppercase and short, but the foot is the narrowest row on the card. It is the
+     item that shrinks when something has to, so it wraps rather than pushing the price. */
+  min-width: 0;
+  text-align: left;
   cursor: pointer;
 }
+
+/* A zero-height triangle in a flex row will be squashed to nothing before the text is. */
+.ability-tier.tier-fold .upgrade-fold-caret { flex: none; }
 
 .ability-tier.tier-fold:hover { color: var(--ink-0); }
 .ability-tier.tier-fold:focus-visible { outline: 2px solid #8ed3e6; outline-offset: 1px; }
@@ -1390,8 +1399,17 @@ button.reset {
    promise a purchase that is not on offer. */
 .tier-row.has-price .tier-row-tag { color: var(--accent-energy); }
 
-/* The upgrade price sits on the bottom row, so it needs no top margin of its own. */
-.ability-foot .ability-unlock { margin: 0; }
+/* The upgrade price sits on the bottom row, so it needs no top margin of its own.
+
+   It never wraps. "Tier 3: 150 Energy" broken over two lines takes the foot to twice its
+   height, which shoves every card below it down the rail - a price is one short phrase and
+   reads as one line or not at all. It refuses to shrink for the same reason; the fold chip
+   beside it is the shorter label and is the one that gives. */
+.ability-foot .ability-unlock {
+  margin: 0;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 
 /* The auto-cast switch: the one control on a card that is otherwise all state and price, so
    it is drawn quiet - footnote weight, the card's own ink, no fill and no border of its own.

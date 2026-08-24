@@ -714,6 +714,11 @@ made blind.
   the shop's sold-out divider are, at chip size. It is drawn as a fold rather than as a
   control: no fill and no border, because the foot beside it already carries a real price bar
   and two filled buttons on one row read as two things to buy.
+- **The chip must not cost the price its line.** The foot is the narrowest row on the card,
+  and the caret is width the bare span did not take. `Tier 3: 150 Energy` broken over two lines
+  doubles the foot's height and shoves every card below it down the rail, so the price never
+  wraps and never shrinks — the chip is the shorter label and is the one that gives. The chip
+  carries no padding of its own for the same reason.
 - **It stays live when the round is not running.** Every other pressable thing in the bar goes
   dead between rounds because it spends something. This spends nothing — it is reading matter,
   and the shop between rounds is exactly where the next round's tier is being decided.
