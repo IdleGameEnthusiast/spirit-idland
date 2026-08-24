@@ -1270,6 +1270,126 @@ button.reset {
   color: var(--ink-1);
 }
 
+/* The tier chip is the handle for the ladder beneath it, so it is a button wearing the chip's
+   own styling: same class, same size, same place in the foot, with a caret in front and the
+   button chrome stripped off. Drawn as a fold rather than as a control - no fill and no border
+   - because the foot beside it already carries a real price bar, and two filled buttons on one
+   row would read as two things to buy. */
+.ability-tier.tier-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.1rem 0.15rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.ability-tier.tier-fold:hover { color: var(--ink-0); }
+.ability-tier.tier-fold:focus-visible { outline: 2px solid #8ed3e6; outline-offset: 1px; }
+.tier-fold[aria-expanded="true"] .upgrade-fold-caret { transform: rotate(90deg); }
+
+/* The ladder itself: one row per tier, the whole thing across the foot of the card.
+   Deliberately quieter than the card above it - it is reference, not a control - so it sits on
+   its own recessed panel rather than borrowing the card's face. */
+.tier-list {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0 0.45rem 0.45rem;
+  padding: 0.4rem 0.45rem 0.45rem;
+  border-radius: 6px;
+  background: rgba(6, 22, 30, 0.5);
+}
+
+/* The card takes the cast everywhere the foot does not claim it, and .is-castable puts a
+   pointer on the whole tile. The list is reading matter and its clicks go nowhere, so it says
+   so rather than inviting one. */
+.ability.is-tiered .tier-list { cursor: default; }
+
+/* `display: grid` above outranks the browser's own rule for [hidden] - the same trap the
+   legend body and the shop's sold-out half both fell into. */
+.tier-list[hidden] { display: none; }
+
+.tier-list-label {
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgba(212, 207, 190, 0.55);
+}
+
+.tier-rows {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tier-row {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.3rem 0.4rem;
+  border-left: 2px solid transparent;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.tier-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.tier-row-name {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-1);
+}
+
+.tier-row-mark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 0.6rem;
+  font-weight: 700;
+}
+
+.tier-row-clock { color: rgba(212, 207, 190, 0.6); font-variant-numeric: tabular-nums; }
+.tier-row-tag { color: rgba(212, 207, 190, 0.6); }
+
+.tier-row-text {
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: var(--ink-1);
+}
+
+/* Three states, and the difference between them has to survive being read at a glance from the
+   corner of the eye: the tier in the slot is lit and marked down the side, the ones behind it
+   are faded to the record they are, and the ones ahead sit at full legibility with their price
+   picked out - they are what the list is being opened to decide about. */
+.tier-row.is-held {
+  border-left-color: var(--accent-energy);
+  background: rgba(242, 196, 90, 0.1);
+}
+
+.tier-row.is-held .tier-row-name,
+.tier-row.is-held .tier-row-text { color: var(--ink-0); }
+.tier-row.is-held .tier-row-tag { color: var(--accent-energy); }
+
+.tier-row.is-spent { opacity: 0.55; }
+
+/* Only the rung actually for sale is picked out. The tiers past it say "Later" and carry no
+   price - the ladder is climbed one rung at a time - so lighting them the same way would
+   promise a purchase that is not on offer. */
+.tier-row.has-price .tier-row-tag { color: var(--accent-energy); }
+
 /* The upgrade price sits on the bottom row, so it needs no top margin of its own. */
 .ability-foot .ability-unlock { margin: 0; }
 

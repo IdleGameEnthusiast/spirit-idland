@@ -538,6 +538,8 @@ from the dev tools, and still is.
   inside a button is not markup. The card becomes a container holding two: the cast surface,
   and the tier row beneath it. It keeps the same card styling either way, so the bar still
   reads as one column of equal things.
+- **The tier chip is a fold, and the whole ladder is behind it** — see
+  [the tier list](#the-tier-list) below.
 - **An ability whose automation is owned carries a switch in its card**, which is what says
   whether that automation still casts. It sits inside the card, beside the cast button it
   automates — the same rule that puts the auto-wave toggle beside the wave countdown and the
@@ -690,6 +692,66 @@ aimed at a card lands on whatever slid into its place. That is the misclick the 
 exists to prevent, reintroduced by the control meant to be harmless. On `click` the shift
 happens after the event has been delivered. The click is not swallowed either: this is an inline
 drawer, not a modal, and a click on the board is a click on the board.
+
+## The tier list
+
+The ladder behind the tiered card's tier chip: every tier the ability has, the one it stands
+at marked. Shut by default, and folded out by clicking the chip.
+
+### Why
+
+The chip named the tier and stopped there, which answers *where am I* and not *where does this
+go* — and the Innate is the one ability in the kit whose whole shape is the second question.
+The foot's price says what the next tier costs but not what it **is**, so a player weighing
+40 Energy against a Focus rung was pricing something they had never seen. Three tiers that
+replace each other wholesale is the most interesting decision the round has, and it was being
+made blind.
+
+### Rules
+
+- **The chip is the handle.** It keeps the class it wore as a label, so the foot's layout is
+  untouched, and gains a caret and `aria-expanded` on top — the same fold the legend head and
+  the shop's sold-out divider are, at chip size. It is drawn as a fold rather than as a
+  control: no fill and no border, because the foot beside it already carries a real price bar
+  and two filled buttons on one row read as two things to buy.
+- **It stays live when the round is not running.** Every other pressable thing in the bar goes
+  dead between rounds because it spends something. This spends nothing — it is reading matter,
+  and the shop between rounds is exactly where the next round's tier is being decided.
+- **The list is not a cast surface.** The bar casts on anything that falls through its click
+  handler, so the list claims its own clicks. Without that, scanning what tier 3 does would
+  arm tier 2 at the next land clicked.
+- **Every row is written from `ABILITIES`, through `abilityTierRows`.** Same rule `abilityText`
+  follows, and for the same reason: a tier retuned in `content.js` must not leave a preview
+  promising damage it no longer does. A tier read ahead of time says exactly what it will say
+  once bought — that is the claim the list makes, and
+  [08-acceptance-tests.md](./08-acceptance-tests.md#ability-checks) holds it.
+- **Only the rung actually for sale carries a price**, and it is the same figure
+  `abilityUpgradeCost` charges — read off the tier below it, which is the field the purchase
+  spends. The tiers past it are priced through it, and quoting a total the shop will never
+  charge in one go would invent a price the game does not have.
+- **Cooldowns go through `dialSecondsText`**, like every other watched duration, and take the
+  round's permanent haste. The list sits inches from a running countdown and must not quote a
+  different clock.
+- **Three states, readable from the corner of the eye.** The tier in the slot is lit and marked
+  down its side; the ones behind it are faded to the record they are; the ones ahead sit at
+  full legibility. The Energy accent picks out the price, because Energy is what buys a tier.
+
+| `status` | Means | Tag |
+| --- | --- | --- |
+| `held` | the tier in the slot right now | Current |
+| `spent` | behind it, no longer castable | Passed |
+| `ahead` | still for sale | its price, or Later |
+
+### Where the open state lives
+
+In `ui.js`, not in the save — a view preference, the same reasoning as the shop's sold-out
+fold. It is **not** in the ability bar's rebuild signature, so folding is done in place; the
+flag is still set, so the next real rebuild — a tier bought, a language switch — draws it the
+way it was left. Buying the tier is exactly the moment the list is open, which is why the flag
+cannot live inside the render.
+
+`.tier-list` needs `display: none` under `[hidden]` for the fold to take — the same trap the
+legend body and the sold-out half both fell into.
 
 ## Power Cards
 

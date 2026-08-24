@@ -860,6 +860,60 @@
     assert(!engine.upgradeAbility(state, "innate_power"), "the top of the ladder refuses");
   });
 
+  /* The tier list behind the card's tier chip - docs/spec/06-ui-contract.md#the-tier-list.
+   * It is a preview of a purchase, so what it says about a tier and what that tier turns out
+   * to be have to be the same thing. These check exactly that, from both ends. */
+  test("innate: the tier list names every tier, marking where the spirit stands", () => {
+    const { state } = fullKit();
+    setAbilityTier(state, "innate_power", 1);
+
+    const rows = engine.abilityTierRows(state, "innate_power");
+
+    assertEqual(rows.length, 3, "three tiers, in ladder order");
+    assertDeepEqual(rows.map((row) => row.tier), [1, 2, 3], "one-based, the way the card counts");
+    assertDeepEqual(
+      rows.map((row) => row.status),
+      ["spent", "held", "ahead"],
+      "the tier in the slot is held, what is behind it spent, what is above it ahead"
+    );
+  });
+
+  test("innate: only the next rung is priced, and at what the upgrade actually charges", () => {
+    const { state } = fullKit();
+
+    assertDeepEqual(
+      engine.abilityTierRows(state, "innate_power").map((row) => row.cost),
+      [null, 40, null],
+      "tier 2's price and nothing else: the ladder is climbed a rung at a time"
+    );
+
+    setAbilityTier(state, "innate_power", 1);
+    const priced = engine.abilityTierRows(state, "innate_power").filter((row) => row.cost !== null);
+    assertEqual(priced.length, 1, "still one priced rung");
+    assertEqual(
+      priced[0].cost,
+      engine.abilityUpgradeCost(state, "innate_power"),
+      "and it quotes the same money the foot's button charges"
+    );
+  });
+
+  test("innate: a tier read ahead of time says what it says once bought", () => {
+    const { state } = fullKit();
+    const ahead = engine.abilityTierRows(state, "innate_power")[1];
+
+    setAbilityTier(state, "innate_power", 1);
+    const held = engine.abilityTierRows(state, "innate_power")[1];
+
+    assertEqual(ahead.text, engine.abilityText(state, "innate_power"), "the preview is the card's own line");
+    assertEqual(held.text, ahead.text, "and buying the tier did not change the sentence");
+    assertEqual(ahead.seconds, held.seconds, "nor the clock it quotes");
+  });
+
+  test("innate: an untiered ability has no ladder to list", () => {
+    const { state } = fullKit();
+    assertDeepEqual(engine.abilityTierRows(state, "boon_of_vigor"), [], "one record, no tiers");
+  });
+
   test("innate: too little Energy buys no tier", () => {
     const { state } = fullKit();
     state.resources.energy = 39;

@@ -1442,6 +1442,52 @@ function renderLockedAbility(state, abilityId) {
   return card;
 }
 
+/* Which tiered abilities have their ladder folded out, by id.
+ *
+ * A view preference, not game state, so it lives here rather than in the save - the same
+ * reasoning as `soldOutOpen`. It sits outside renderTieredAbility for the same reason too:
+ * the bar rebuilds whenever its signature moves, and buying the tier is exactly the moment
+ * the list is open, so a flag held inside the render would snap shut on the click that most
+ * wants it to stay open.
+ */
+const tierListOpen = new Set();
+
+/* The ladder under the card: every tier of a tiered ability, the one it stands at marked.
+ *
+ * The tier chip has always named the tier and stopped there, which answers "where am I" and
+ * not "where does this go" - and the Innate is the one ability in the kit whose whole shape is
+ * that second question. The foot's price says what the next tier costs but not what it *is*,
+ * so a player weighing 40 Energy against a Focus rung was pricing something unseen.
+ *
+ * Rows come out of abilityTierRows, which writes them from ABILITIES - so the tier read here
+ * and the tier bought are the same tier, and neither can drift from the other.
+ */
+function abilityTierListMarkup(state, abilityId) {
+  const t = locale(state);
+  const open = tierListOpen.has(abilityId);
+  const rows = abilityTierRows(state, abilityId).map((row) => `
+    <li class="tier-row is-${row.status}${row.cost === null ? "" : " has-price"}">
+      <span class="tier-row-head">
+        <span class="tier-row-name">${template(t.abilityTierLabel, { tier: row.tier })}</span>
+        <span class="tier-row-mark">
+          <span class="tier-row-clock">${template(t.abilityCooldown, { seconds: row.seconds })}</span>
+          <span class="tier-row-tag">${row.cost === null
+            ? (row.status === "held" ? t.abilityTierHeld : row.status === "spent" ? t.abilityTierSpent : t.abilityTierAhead)
+            : template(t.abilityTierCost, { cost: row.cost })}</span>
+        </span>
+      </span>
+      <span class="tier-row-text">${row.text}</span>
+    </li>
+  `).join("");
+
+  return `
+    <div id="tierList-${abilityId}" class="tier-list" ${open ? "" : "hidden"}>
+      <div class="tier-list-label">${t.abilityTierListTitle}</div>
+      <ul class="tier-rows">${rows}</ul>
+    </div>
+  `;
+}
+
 // A tiered ability is unlocked and pressable *and* carries a price for its next tier, so it
 // cannot be the single button the others are - a button inside a button is not markup. The
 // card becomes a div holding two: the cast surface, and the tier row beneath it.
@@ -1459,13 +1505,23 @@ function renderTieredAbility(state, abilityId) {
     ? `<button type="button" class="ability-unlock" data-upgrade-ability="${abilityId}">${template(t.abilityUpgradeBtn, { tier: nextTier, cost })}</button>`
     : "";
 
+  // The chip is the handle. It keeps the class it wore as a label so the foot's layout is
+  // untouched, and gains a caret and the pressed look on top - the same fold the legend head
+  // and the shop's sold-out divider are, at chip size.
+  const open = tierListOpen.has(abilityId);
   card.innerHTML = `
     ${abilityCardFaceMarkup(state, abilityId)}
     <span class="ability-foot">
-      <span class="ability-tier">${template(t.abilityTierLabel, { tier: abilityTier(state, abilityId) + 1 })}</span>
+      <button type="button" class="ability-tier tier-fold" data-tier-list="${abilityId}"
+              aria-expanded="${String(open)}" aria-controls="tierList-${abilityId}"
+              title="${open ? t.abilityTierListOpenHint : t.abilityTierListShutHint}">
+        <span class="upgrade-fold-caret" aria-hidden="true"></span>
+        <span>${template(t.abilityTierLabel, { tier: abilityTier(state, abilityId) + 1 })}</span>
+      </button>
       ${upgrade}
       ${abilityAutoCastMarkup(state, abilityId)}
     </span>
+    ${abilityTierListMarkup(state, abilityId)}
   `;
   return card;
 }
@@ -2958,6 +3014,31 @@ document.addEventListener("click", (event) => {
 dom.abilityBar.addEventListener("click", (event) => {
   const target = event.target;
   if (!(target instanceof Element)) return;
+
+  /* The tier fold, ahead of every price and of the cast. It is the one control in the bar
+   * that spends nothing, so it is folded in place rather than through updateUI: the bar only
+   * rebuilds when its signature moves, and a fold is in no signature - it is not state the
+   * game has an opinion about. Setting the flag is still what makes it stick, so the next
+   * real rebuild - a tier bought, a language switch - draws it the way it was left.
+   */
+  const tierFold = target.closest("[data-tier-list]");
+  if (tierFold) {
+    const t = locale(state);
+    const abilityId = tierFold.getAttribute("data-tier-list") || "";
+    const open = !tierListOpen.has(abilityId);
+    if (open) tierListOpen.add(abilityId);
+    else tierListOpen.delete(abilityId);
+    tierFold.setAttribute("aria-expanded", String(open));
+    tierFold.setAttribute("title", open ? t.abilityTierListOpenHint : t.abilityTierListShutHint);
+    const body = document.getElementById(`tierList-${abilityId}`);
+    if (body) body.hidden = !open;
+    return;
+  }
+
+  // The list itself is reading matter, not a cast surface. Everything that falls through this
+  // handler casts, so without claiming it a player scanning what tier 3 does would fire tier 2
+  // at the first land they then clicked.
+  if (target.closest(".tier-list")) return;
 
   // All three prices are checked before the cast path. A locked card carries no data-ability
   // at all, but a tiered or Focus-bearing card carries a price beside the cast button, and

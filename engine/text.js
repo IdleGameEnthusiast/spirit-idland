@@ -54,31 +54,84 @@ function abilityName(state, abilityId) {
   return (t.abilityNames && t.abilityNames[abilityId]) || abilityId;
 }
 
+// The numbers one record hands its description. Pulled out of abilityText because the tier
+// list below writes the same sentence for a tier the spirit is not standing at, and the two
+// must substitute identically - a tier read ahead of time that quoted different figures from
+// the one eventually bought would be worse than not showing it at all.
+function abilityRecordVars(record) {
+  return {
+    amount: record.amount || 0,
+    damage: record.damage || 0,
+    coastal: record.coastalBonus || 0,
+    push: record.pushCount || 0,
+    sea: record.seaCount || 0
+  };
+}
+
+// The description for one tier of a tiered ability, by index. Falls back to the last written
+// text rather than to nothing, so a tier added to ABILITIES without its translation shows the
+// wrong sentence loudly instead of an empty card.
+function abilityTierText(state, abilityId, tierIndex, record) {
+  const t = locale(state);
+  const entry = (t.abilityTexts && t.abilityTexts[abilityId]) || "";
+  const raw = Array.isArray(entry)
+    ? (entry[clamp(tierIndex || 0, 0, entry.length - 1)] || "")
+    : entry;
+  return template(raw, abilityRecordVars(record));
+}
+
 // The record's own numbers are substituted into its description, so a kit tuned in ABILITIES
 // never leaves a card promising something the effect no longer does. A tiered ability picks
 // the text for the tier it is standing at, from the array in abilityTexts.
 function abilityText(state, abilityId) {
   const t = locale(state);
-  const entry = (t.abilityTexts && t.abilityTexts[abilityId]) || "";
   const record = abilityRecord(state, abilityId) || {};
-  const raw = Array.isArray(entry)
-    ? (entry[clamp(record.tier || 0, 0, entry.length - 1)] || "")
-    : entry;
 
   // A card's numbers live in its step list rather than in fields on the record, so they are
   // read back out of it - see cardTextVars. Same contract either way: the description is
   // written from the effect, never beside it.
-  const vars = isPowerCard(abilityId)
-    ? cardTextVars(state, record)
-    : {
-        amount: record.amount || 0,
-        damage: record.damage || 0,
-        coastal: record.coastalBonus || 0,
-        push: record.pushCount || 0,
-        sea: record.seaCount || 0
-      };
+  if (isPowerCard(abilityId)) {
+    const entry = (t.abilityTexts && t.abilityTexts[abilityId]) || "";
+    return template(Array.isArray(entry) ? entry[0] || "" : entry, cardTextVars(state, record));
+  }
 
-  return template(raw, vars);
+  return abilityTierText(state, abilityId, record.tier || 0, record);
+}
+
+/* Every tier of a tiered ability at once, in ladder order - what the card's tier chip opens.
+ *
+ * The whole ladder is written from ABILITIES rather than from a second list of prose, for the
+ * same reason abilityText is: a tier retuned in content.js must not leave a preview promising
+ * the damage it used to do. Each row is built from that tier's own record, so a tier read
+ * ahead of time says exactly what it will say once bought.
+ *
+ * `status` is the one thing here the player cannot read off the numbers: "held" is the tier
+ * standing in the slot right now, "spent" the ones behind it, "ahead" the ones still for sale.
+ * Only the tier directly ahead carries a `cost` - the rest are priced through it, and quoting
+ * a total the shop will never charge in one go would invent a price the game does not have.
+ *
+ * Cooldowns take the round's permanent haste and the speed dial, exactly as the countdown on
+ * the card does: the list sits beside a running clock and must not quote a different one.
+ */
+function abilityTierRows(state, abilityId) {
+  const base = abilityBaseRecord(abilityId);
+  if (!base || !Array.isArray(base.tiers)) return [];
+  const held = abilityTier(state, abilityId);
+  const mult = roundCooldownMult(state);
+
+  return base.tiers.map((tier, index) => {
+    const record = { ...base, ...tier, tier: index };
+    // The price of the rung, read off the tier below it - the same field abilityUpgradeCost
+    // charges, so the list and the button in the foot can never quote different money.
+    const cost = index === held + 1 ? Number(base.tiers[index - 1].upgradeCost) : NaN;
+    return {
+      tier: index + 1,
+      status: index === held ? "held" : index < held ? "spent" : "ahead",
+      text: abilityTierText(state, abilityId, index, record),
+      seconds: dialSecondsText(state, (record.cooldownSeconds || 0) * mult),
+      cost: Number.isFinite(cost) ? cost : null
+    };
+  });
 }
 
 // Everything a land's fight is doing right now, in one object. The chip, the detail panel,

@@ -64,6 +64,18 @@ const I18N = {
     abilityUnlockBtn: "{cost} Energie",
     abilityTierLabel: "Stufe {tier}",
     abilityUpgradeBtn: "Stufe {tier}: {cost} Energie",
+
+    /* Die Stufenliste: die Stufenmarke auf der Karte ist der Griff, darunter klappt die ganze
+       Leiter auf. Die Marken rechts sagen, wo die Fähigkeit gerade steht - "Aktuell" ist die
+       Stufe im Slot, "Überholt" liegt hinter ihr und ist nicht mehr zu wirken, "Danach" ist
+       weiter oben und noch nicht käuflich. Nur die nächste Stufe trägt einen Preis. */
+    abilityTierListOpenHint: "Stufenliste schließen",
+    abilityTierListShutHint: "Alle Stufen dieser Fähigkeit zeigen",
+    abilityTierListTitle: "Alle Stufen",
+    abilityTierHeld: "Aktuell",
+    abilityTierSpent: "Überholt",
+    abilityTierAhead: "Danach",
+    abilityTierCost: "{cost} Energie",
     abilityFocusBtn: "{cost} Energie - Abklingzeit -{seconds} Sek",
     abilityFocusHint: "Fokus: Jeder Kauf nimmt weitere {seconds} Sek von dieser Abklingzeit - immer gleich viel, zu steigendem Preis. Schluss ist bei {floor} Sek, einem Drittel des Ausgangswerts.",
 
@@ -604,6 +616,18 @@ const I18N = {
     abilityUnlockBtn: "{cost} Energy",
     abilityTierLabel: "Tier {tier}",
     abilityUpgradeBtn: "Tier {tier}: {cost} Energy",
+
+    /* The tier list: the card's tier chip is the handle and the whole ladder folds out under
+       it. The tags on the right say where the ability stands - "Current" is the tier in the
+       slot, "Passed" is behind it and no longer castable, "Later" is further up and not for
+       sale yet. Only the next tier carries a price. */
+    abilityTierListOpenHint: "Hide the tier list",
+    abilityTierListShutHint: "Show every tier of this ability",
+    abilityTierListTitle: "All tiers",
+    abilityTierHeld: "Current",
+    abilityTierSpent: "Passed",
+    abilityTierAhead: "Later",
+    abilityTierCost: "{cost} Energy",
     autoBuyBtn: "Customize",
     autoBuyBtnHint: "Set how far the round spends its own Energy.",
     autoBuyTitle: "Auto-Buy",

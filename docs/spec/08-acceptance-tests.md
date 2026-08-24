@@ -289,6 +289,17 @@ The kill-first rule, shared by every ability and by the Dahan strike.
     cities it clears everything but the cities and leaves both of those at 1 health.
 30. Buying a tier spends its Energy, swaps the ability wholesale, and hands it back **ready**.
 31. The ladder is 40 then 150, and refuses past the top.
+31a. `abilityTierRows` lists all three tiers in ladder order, one-based the way the card counts
+    them, marking the tier in the slot `held`, the ones behind it `spent`, and the ones above it
+    `ahead`. This is what the card's tier chip folds out — see
+    [06-ui-contract.md](./06-ui-contract.md#the-tier-list).
+31b. Exactly one row carries a price — the rung directly ahead — and it is the same figure
+    `abilityUpgradeCost` charges. A ladder is climbed one rung at a time, so a total for tier 3
+    from tier 1 would be a price the game never charges.
+31c. A tier read ahead of time says what it says once bought: the row for tier 2 read at tier 1
+    matches `abilityText` and the clock exactly once tier 2 is standing in the slot. Both come
+    out of `ABILITIES`, so a retune moves them together or moves neither.
+31d. An ability with no `tiers` array lists nothing rather than listing itself once.
 32. Once `auto_innate` is bought, the Innate casts itself on cooldown at whichever tier is
     currently owned - tiering up never needs a second purchase - picking its own land from
     that tier's priority list. A tick where no priority is satisfied spends nothing and leaves
@@ -793,7 +804,7 @@ before the auto-cast toggle existed. The rule they enforce is in
 
 ## Current Validation Status
 
-**660 automated checks, all passing.** Coverage by file:
+**690 automated checks, all passing.** Coverage by file:
 
 | File | Covers |
 | --- | --- |
