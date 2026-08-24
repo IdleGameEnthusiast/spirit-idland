@@ -72,11 +72,15 @@
   state.dahan = createDahanCounts();
   state.dahan["1"] = 1; state.dahan["3"] = 2; state.dahan["4"] = 1; state.dahan["5"] = 1; state.dahan["7"] = 2;
 
-  // Two wards, because the shield badge has two readings and only one of them was ever drawn
-  // before: land 3 is partly covered and land 8 is covered outright, which is the pair the
-  // pressure line and the badge have to stay consistent about. Land 6, the worst chip on the
-  // board, is left bare so the head row can be judged with and without the badge.
-  state.round.defense = { "1": 0, "2": 0, "3": 2, "4": 0, "5": 0, "6": 0, "7": 0, "8": 5 };
+  // Two lands with Defense on them, because the shield badge has two readings and only one of
+  // them was ever drawn before: land 3 is partly covered and land 8 is covered outright, which
+  // is the pair the pressure line and the badge have to stay consistent about. Land 6, the
+  // worst chip on the board, is left bare so the head row can be judged with and without the
+  // badge. Land 8 carries two layers, which is what the badge must still sum to one number.
+  state.round.defense = {
+    "1": [], "2": [], "3": [{ amount: 2, expiresAt: null }], "4": [],
+    "5": [], "6": [], "7": [], "8": [{ amount: 2, expiresAt: null }, { amount: 3, expiresAt: null }]
+  };
 
   state.invader.build = "desert";
   state.invader.explore = "mountains";

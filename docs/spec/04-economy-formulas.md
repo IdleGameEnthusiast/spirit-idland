@@ -44,7 +44,7 @@ POWER_CARD_REROLL_DIVISOR     = 4        a re-roll is a quarter of the draw it r
 POWER_CARD_DRAW_FIRST_WAVE    = 25       the round's first card
 POWER_CARD_DRAW_INTERVAL_BASE = 20       waves between draws at tier 0, 10 at tier 10
 POWER_CARD_REDRAW_BASE_ENERGY = 10       x the round's draw number: 10, 20, 30
-DEFENSE_DURATION_SECONDS      = WAVE_INTERVAL_SECONDS   (from a ward's first use, not from cast)
+DEFENSE_DURATION_SECONDS      = WAVE_INTERVAL_SECONDS   (per layer, from its first use, not from cast)
 ```
 
 ## Beats and TIME_SCALE
@@ -213,7 +213,7 @@ screen ever claiming to have been flipped. See
 Continuous, per land, every tick. No terrain is selected and no phase is involved.
 
 Power cards add one term in front of this: a land carrying **Defense** has its
-`gross` reduced by the ward before any of the below runs, and a ward covering the whole of
+`gross` reduced by the Defense before any of the below runs, and Defense covering the whole of
 `gross` zeroes the land outright — the one exception to `BLIGHT_FLOOR_FRACTION` there is.
 See [10-power-cards.md](./10-power-cards.md#defense).
 
@@ -749,9 +749,9 @@ pushed where?       every neighbour is a candidate, narrowed by one term at a ti
 
 Power cards extend that ranking without changing its shape: a land holding
 **Dahan and Defense** outranks one holding Dahan, which outranks one
-holding Defense alone, which outranks a bare coastal land. Shoving a unit onto a warded land is
+holding Defense alone, which outranks a bare coastal land. Shoving a unit onto a defended land is
 strictly good for the player, so the water prefers it — and it stays under the Dahan preference,
-because Dahan kill what arrives where a ward only absorbs it. See
+because Dahan kill what arrives where Defense only absorbs it. See
 [10-power-cards.md](./10-power-cards.md#defense).
 
 The destination is deterministic, like every other tie on this board: the water always runs the
@@ -1084,7 +1084,7 @@ notch for Tsunami's thirty-three.
 | `song_of_sanctity` | 10 | 4 | 6 | 1.6 | 16 | 1.5 | 122 | 333 | 1.00 → 2.50 |
 | `uncanny_melting` | 12 | 4 | 8 | 2.9 | 24 | 1.5 | 410 | 1 182 | 0.83 → 2.50 |
 | `natures_resilience` | 12 | 4 | 8 | 2.4 | 20 | 1.5 | 342 | 986 | 0.83 → 2.50 |
-| `encompassing_ward` | 20 | 7 | 13 | 3.4 | 17 | 1.3 | 396 | 1 660 | 0.50 → 1.43 |
+| `encompassing_defense` | 20 | 7 | 13 | 3.4 | 17 | 1.3 | 396 | 1 660 | 0.50 → 1.43 |
 | `accelerated_rot` | 30 | 10 | 20 | 5.4 | 18 | 1.25 | 1 249 | 6 173 | 0.33 → 1.00 |
 | `tsunami` | 50 | 17 | 33 | 8.5 | 20 | 1.12 | 752 | 6 847 | 0.20 → 0.59 |
 
@@ -1093,7 +1093,7 @@ pull_beneath        25   38   56   84  127  190                                 
 song_of_sanctity    16   24   36   54   81  122                                    (333)
 uncanny_melting     24   36   54   81  122  182  273  410                          (1 182)
 natures_resilience  20   30   45   68  101  152  228  342                          (986)
-encompassing_ward   17   22   29   37   49   63   82  107  139  180  234  305  396 (1 660)
+encompassing_defense   17   22   29   37   49   63   82  107  139  180  234  305  396 (1 660)
 accelerated_rot     18   23   28   35   44   55   69   86  107  134  168  210
                    262  327  409  512  639  799  999 1249                          (6 173)
 tsunami             20   22   25   28   31   35   39   44   50   55   62   70
@@ -1115,7 +1115,7 @@ The worths, per card:
 - `uncanny_melting` **2.9** — Fear *per invader* scales with the stack; a heavy land pays 15–30.
 - `natures_resilience` **2.4** — Defend 6 is prevention and the Blight removal is durable, but
   neither scales with the land the way melting's Fear does.
-- `encompassing_ward` **3.4** — island-wide and needs no target, and unused wards bank on quiet
+- `encompassing_defense` **3.4** — island-wide and needs no target, and unused Defense banks on quiet
   lands. On a 20-beat clock that still anchors under the short cards.
 - `accelerated_rot` **5.4**, level with the Innate's tier 3 — it pays in all three currencies the
   round cares about. Twenty rungs at 1.25, the same shape as Wash Away's ladder and three times

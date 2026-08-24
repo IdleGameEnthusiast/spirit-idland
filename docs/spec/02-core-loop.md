@@ -282,7 +282,7 @@ piling everything into one land beat defending six.
 When the last Dahan in a land falls, that land's casualty bar resets to zero, so
 reinforcements arrive at full strength rather than inheriting a nearly-full bar.
 
-### Defense, when a ward is standing
+### Defense, when a land is carrying it
 
 A land can also carry **Defense**, laid on it by a power card. It is not a unit and not a
 permanent stat: a pool that waits on the land, cancels invader attack when attack arrives, and
@@ -428,7 +428,7 @@ Neither stops the round; both buy time. How long you bought is the score.
 - A round ends exactly when Blight reaches its threshold, never earlier or later.
 - Blight accrues from every land holding invaders, with no terrain selected and no phase.
 - A land whose Dahan defence meets or exceeds its invader damage is held, and still seeps
-  `BLIGHT_FLOOR_FRACTION` of its gross: no land is ever permanently safe. A ward buys a land one
+  `BLIGHT_FLOOR_FRACTION` of its gross: no land is ever permanently safe. Defense buys a land one
   wave of true immunity and is spent doing it, which is the same rule read at a shorter scale.
 - Dahan take gross invader damage, concentrated on the survivors, so casualties accelerate —
   but the concentration stops at `DAHAN_CONCENTRATION_CAP`, so stacking cannot outrun it.

@@ -465,7 +465,7 @@
       song_of_sanctity: 10,
       uncanny_melting: 12,
       natures_resilience: 12,
-      encompassing_ward: 20,
+      encompassing_defense: 20,
       accelerated_rot: 30,
       tsunami: 50
     };
@@ -654,16 +654,16 @@
     assertEqual(engine.defenseInLand(state, "7"), 6, "Defend 6 laid down");
   });
 
-  test("card encompassing_ward: Defend 2 in every land, and no target asked for", () => {
+  test("card encompassing_defense: Defend 2 in every land, and no target asked for", () => {
     const { state } = newGame();
-    handCards(state, ["encompassing_ward"]);
+    handCards(state, ["encompassing_defense"]);
 
-    assertEqual(engine.POWER_CARDS.encompassing_ward.needsTarget, false);
-    assert(engine.triggerAbility(state, "encompassing_ward"), "it resolves on the click itself");
+    assertEqual(engine.POWER_CARDS.encompassing_defense.needsTarget, false);
+    assert(engine.triggerAbility(state, "encompassing_defense"), "it resolves on the click itself");
     assertEqual(state.pendingAbilityTarget, null, "nothing is left armed");
 
     for (const land of engine.LAND_IDS) {
-      assertEqual(engine.defenseInLand(state, land), 2, `land ${land} is warded`);
+      assertEqual(engine.defenseInLand(state, land), 2, `land ${land} carries Defense`);
     }
   });
 
@@ -885,7 +885,7 @@
     assertEqual(normalized.ui.cardOptions.tsunami, true, "the switch defaults on");
   });
 
-  test("cards: a hand and its wards survive a save/load round trip", () => {
+  test("cards: a hand and the Defense it laid survive a save/load round trip", () => {
     const { state } = newGame();
     handCards(state, ["natures_resilience"]);
     state.abilities.natures_resilience.cooldownRemaining = 5;
@@ -897,7 +897,7 @@
 
     assertDeepEqual(engine.cardsInHand(loaded), ["natures_resilience"], "still in hand");
     assertEqual(loaded.abilities.natures_resilience.cooldownRemaining, 5, "mid-cooldown and still so");
-    assertEqual(engine.defenseInLand(loaded, "4"), 6, "and the ward is still standing");
+    assertEqual(engine.defenseInLand(loaded, "4"), 6, "and the Defense is still standing");
   });
 
   test("cards: ui.cardOptions is a preference, and only known keys survive", () => {
@@ -915,7 +915,7 @@
 
   test("cards: the drip runs through a real round, on the real clock", () => {
     const ctx = newGame();
-    ownCards(ctx.state, ["encompassing_ward"]);
+    ownCards(ctx.state, ["encompassing_defense"]);
     // The board is cleared and the threshold lifted so the round survives to wave 25 - this is
     // about the schedule, not about how long an unattended island lasts.
     ctx.state.round.blightThreshold = 100000;
@@ -926,7 +926,7 @@
     }
 
     assertEqual(ctx.state.round.wavesResolved, 25, "twenty-five waves resolved");
-    assertDeepEqual(engine.cardsInHand(ctx.state), ["encompassing_ward"], "and the card arrived on its wave");
-    assert(engine.abilityIsReady(ctx.state, "encompassing_ward"), "ready to cast");
+    assertDeepEqual(engine.cardsInHand(ctx.state), ["encompassing_defense"], "and the card arrived on its wave");
+    assert(engine.abilityIsReady(ctx.state, "encompassing_defense"), "ready to cast");
   });
 })();

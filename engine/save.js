@@ -171,12 +171,12 @@ function createInitialState() {
       // ladder the ability is standing on. Round-scoped like the two fields above, and reset
       // the same way: what Energy bought this round dies with it.
       abilityFocusEnergy: {},
-      // The wards on the board, and the `elapsedSeconds` each one lapses at - null while it is
-      // still unused, which is what lets a ward wait indefinitely on a quiet land. Storing the
-      // deadline rather than a countdown means the speed dial and the wave gate need no
-      // special case: both already move that clock.
+      // The Defense standing on each land: one layer per cast, oldest first, each with its own
+      // amount and the `elapsedSeconds` it lapses at - null while that layer is still unused,
+      // which is what lets Defense wait indefinitely on a quiet land. Storing the deadline
+      // rather than a countdown means the speed dial and the wave gate need no special case:
+      // both already move that clock.
       defense: createDefenseByLand(),
-      defenseExpiry: createDefenseExpiry(),
       // The hand, and the drip's own bookkeeping. Round-scoped like everything above it: a
       // card is held by the round that survived to draw it and by nothing else.
       cards: createRoundCardsState()
@@ -240,9 +240,40 @@ const RETIRED_PRESENCE_DISCOUNT_IDS = [
 ];
 const RETIRED_PRESENCE_DISCOUNT_COSTS = [5, 10, 25, 50, 100, 250];
 
+/* Ability and card ids that were renamed rather than retired, old id -> new one.
+ *
+ * A renamed id has to be translated *before* anything normalizes, because every registry in
+ * this file follows the same rule for an id the catalogue does not carry: drop it. That rule is
+ * right for a deleted card and wrong for a renamed one - it would take a purchase away rather
+ * than carry it, which is the same reason the retired discount rows are refunded above.
+ *
+ * The rewrite is a blind walk of the save rather than a list of the fields that can hold a card
+ * id, and deliberately so: a card id reaches at least ten of them (owned, the offer, the hand,
+ * the rejected list, the pending re-draw, purchased abilities, ability tiers, Focus energy, the
+ * cooldown map, the auto-cast and card-option switches, the armed target), and a list of paths
+ * is a list that goes stale. Nothing else in a save is a string equal to a card id, so the
+ * blunt version is the exact one.
+ */
+const RENAMED_ABILITY_IDS = {
+  // "Ward" is gone from the game's vocabulary; the mechanic is called Defend everywhere now.
+  encompassing_ward: "encompassing_defense"
+};
+
+function renameSavedAbilityIds(value) {
+  if (typeof value === "string") return RENAMED_ABILITY_IDS[value] || value;
+  if (Array.isArray(value)) return value.map(renameSavedAbilityIds);
+  if (!value || typeof value !== "object") return value;
+
+  const out = {};
+  for (const [key, entry] of Object.entries(value)) {
+    out[RENAMED_ABILITY_IDS[key] || key] = renameSavedAbilityIds(entry);
+  }
+  return out;
+}
+
 function normalizeState(raw) {
   const base = createInitialState();
-  const input = raw && typeof raw === "object" ? raw : {};
+  const input = renameSavedAbilityIds(raw && typeof raw === "object" ? raw : {});
 
   const merged = {
     ...base,
@@ -492,8 +523,11 @@ function normalizeState(raw) {
    */
   merged.powerCards = normalizePowerCards(merged.powerCards);
   merged.round.cards = normalizeRoundCards(merged.round.cards, merged.powerCards.owned);
-  merged.round.defense = normalizeDefense(merged.round.defense);
-  merged.round.defenseExpiry = normalizeDefenseExpiry(merged.round.defenseExpiry);
+  // `defenseExpiry` was the per-land deadline the layered shape replaced. It is read once, to
+  // give a save written against the old shape its one layer back, and then dropped rather than
+  // carried: a field the engine no longer reads would otherwise be written out again forever.
+  merged.round.defense = normalizeDefense(merged.round.defense, merged.round.defenseExpiry);
+  delete merged.round.defenseExpiry;
   // Rebuilt from the defaults rather than merged over them, the same rule ui.autoCast follows:
   // a key the registry does not carry is dropped rather than kept as a preference for a card
   // that has no switch, and a save written before the switch existed loads with it on.

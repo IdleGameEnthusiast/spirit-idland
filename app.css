@@ -2593,7 +2593,7 @@ button.reset {
 
 .chip-wave.is-quiet .chip-wave-text { color: var(--ink-1); }
 
-/* The two head badges: the ward standing over this land, and the Blight already lying in it.
+/* The two head badges: the Defense standing over this land, and the Blight already lying in it.
    One shape for both, so the eye learns "glyph plus number in a pill" once and then only has
    to read the colour. Both carry their own dark backing, by the rule that governs every line
    on a chip - see the note above .chip-row.
@@ -2667,9 +2667,9 @@ button.reset {
   filter: none;
 }
 
-/* The ward, and the first time Defense has been drawn on the board at all. Until now a land
-   behind Defend 2 said so only in its pressure line, and only once the ward covered the attack
-   outright - a partial ward, which is most of them, was invisible on the chip that the player
+/* The Defense badge, and the first time Defense has been drawn on the board at all. Until now a land
+   behind Defend 2 said so only in its pressure line, and only once the Defense covered the attack
+   outright - a partial cover, which is most of them, was invisible on the chip that the player
    picks their next target from.
 
    Teal, on the same rule that keeps the strike bar out of pressure red (see .chip-strike): red
@@ -2819,7 +2819,7 @@ button.reset {
 .detail-row:last-child { border-bottom: 0; }
 
 /* A flex row beats the browser's own rule for [hidden], so the one row that hides itself -
-   the ward, present only while there is a ward to report - was printing "Defense here: 0" on
+   the Defense badge, present only while there is Defense to report - was printing "Defense here: 0" on
    every land on the board instead. */
 .detail-row[hidden] { display: none; }
 
@@ -2915,7 +2915,7 @@ button.reset {
 .legend-head:hover { color: var(--ink-0); }
 .legend-head:focus-visible { outline: 2px solid #8ed3e6; outline-offset: -2px; }
 
-/* Same trap the ward row fell into: `display: grid` on .detail-body outranks the browser's own
+/* Same trap the Defense row fell into: `display: grid` on .detail-body outranks the browser's own
    rule for [hidden], so the folded legend would stay on screen without this. */
 .detail-body[hidden] { display: none; }
 

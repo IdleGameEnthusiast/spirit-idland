@@ -152,14 +152,14 @@ island board, and the between-round shop.
 - The board itself: eight lands drawn as one island, ocean along the coast edge, cliffs on
   the others
 - Per land, on the board: land number, terrain, invader glyphs with counts (nonzero only),
-  Dahan pips, and two **head badges** — the ward standing over the land and the Blight already
+  Dahan pips, and two **head badges** — the Defense standing over the land and the Blight already
   taken in it — each drawn only when its value is nonzero
 - The head badges share one shape, a **glyph and its number in a dark pill**, so the eye learns
   the form once and afterwards reads only the colour. Both take a glyph rather than a bare
   integer: they are the only two things on a chip that are not a count of pieces standing on the
   land, and a number alone beside the terrain name has no way to say what it counts.
-  - **Defense** — a shield, in the calm teal. Until now a ward was drawn on the board only in the
-    pressure line, and only when it covered the attack outright; a *partial* ward, which is most
+  - **Defense** — a shield, in the calm teal. Until now Defense was drawn on the board only in the
+    pressure line, and only when it covered the attack outright; a *partial* cover, which is most
     of them, was invisible on the chip the player picks their next target from. Teal by the same
     rule that governs the strike bar: red on a chip means Blight and wounds, and this is the one
     thing on the board that stops both
@@ -273,8 +273,8 @@ island board, and the between-round shop.
 - On the land a pending ability target applies to: highlight it as a legal click
 - A land detail panel for one selected land: the same fight readout in long form (gross
   damage, Dahan defence, net, rate, ETA), invader counts with partial-HP hints, Dahan,
-  Blight taken here, and its neighbours. Rows that hide themselves — the ward's, present only
-  while there is a ward to report — must hide in **CSS as well as in the attribute**: a
+  Blight taken here, and its neighbours. Rows that hide themselves — the Defense row, present only
+  while there is Defense to report — must hide in **CSS as well as in the attribute**: a
   `display: flex` row beats the browser's own rule for `[hidden]`, which is what had the panel
   printing "Defense here: 0" on all eight lands
 - **With no land selected the same panel shows the legend** — see
@@ -809,16 +809,16 @@ opacity for as long as the fx is fresh, and the patch that empties the layer is 
 away — appearing and disappearing with no scale and no fade between.
 
 On the board a land carrying **Defense** reads it three ways. The **shield badge** in the chip's
-head carries the ward's points, on any land holding a ward at all — it is the only one of the
-three that shows a partial ward at a glance, and the only one visible while the eye is on the
+head carries the Defense points, on any land carrying Defense at all — it is the only one of the
+three that shows a partial cover at a glance, and the only one visible while the eye is on the
 board rather than on one chip's text. The pressure chip and the detail line say which of three
-stories is true — no ward, a partial one (spelled out as a reduction), or total denial, which
+stories is true — no Defense, a partial cover (spelled out as a reduction), or total denial, which
 replaces the rate line rather than decorating it. A denied land must not report "0% / s, next in
-never": there is no rate to quote, and that is the whole of what the ward bought. The land panel
-carries the ward's remaining points in its own forces block, present only while there is a ward
+never": there is no rate to quote, and that is the whole of what the Defense bought. The land panel
+carries the remaining Defense points in its own forces block, present only while there is Defense
 to report.
 
-Because the badge is chip markup rather than per-frame patched text, **the ward is part of the
+Because the badge is chip markup rather than per-frame patched text, **the Defense is part of the
 board's rebuild signature**. Nothing else in that signature moves when a cast lays Defense on a
 quiet land, so without it the shield would appear a wave late.
 
@@ -912,7 +912,7 @@ none of the three.
   `glyph` names a *token* — `blight`, `shield`, `axe`, or an invader/Dahan type — and never a
   sprite id. `ui.js` owns the map from token to sprite, which is what keeps the engine free of
   the DOM. A `null` glyph is a row about a rule rather than about a piece.
-- **A symbol in the legend wears the colour it wears on the board.** The ward is
+- **A symbol in the legend wears the colour it wears on the board.** The Defense shield is
   `--accent-calm`, the strike axe `--dahan-ink`, the Blight splotch the same grey as the chip
   badge. The whole claim of a legend is that the two are one symbol; a recoloured copy breaks
   it silently.
@@ -932,7 +932,7 @@ none of the three.
   itself: a folded panel and a vanished one must not look the same. The state is
   `ui.legendCollapsed`, it persists, and **no engine path writes it**: unlike the auto-buy
   sheet, which `startRound` folds away, this one is folded only by the player. `.detail-body`
-  needs `display: none` under `[hidden]` for the fold to take, the same trap the ward row fell
+  needs `display: none` under `[hidden]` for the fold to take, the same trap the Defense row fell
   into.
 
 ### Contents
@@ -942,7 +942,7 @@ Three blocks, in the order a round teaches them:
 | Block | Rows |
 | --- | --- |
 | Invaders | Explorer, Town, City — damage and health, live |
-| The fight | Blight (no attack phase, the floor, the threshold), Dahan, the strike clock, the ward, the two bars |
+| The fight | Blight (no attack phase, the floor, the threshold), Dahan, the strike clock, Defend, the two bars |
 | The wave | Build, Discover, and the track sliding — in the order `resolveWave` runs them |
 
 ## Live Update Rules

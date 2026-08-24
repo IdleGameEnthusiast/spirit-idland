@@ -280,6 +280,47 @@
     assertEqual(Object.keys(state.ui.autoCast).length, 5, "and the map is exactly the registry's");
   });
 
+  /* The two shape changes that came with dropping "Ward" from the game's vocabulary. Both are
+   * translations rather than drops, because the normal rule for an id or a field the build does
+   * not carry - throw it away - would be taking a purchase off a player who bought it. */
+
+  test("normalize: a save naming encompassing_ward loads it as encompassing_defense", () => {
+    newGame();
+    const state = engine.normalizeState({
+      schemaVersion: engine.VERSION,
+      powerCards: { owned: ["encompassing_ward"], draw: { offerIds: [], rerollCount: 0 } },
+      round: {
+        cards: { handIds: ["encompassing_ward"], nextDrawWave: 4 },
+        purchasedAbilityIds: ["encompassing_ward"],
+        abilityFocusEnergy: { encompassing_ward: 17 }
+      },
+      abilities: { encompassing_ward: { cooldownRemaining: 3 } },
+      ui: { autoCast: { encompassing_ward: false } }
+    });
+
+    assertDeepEqual(state.powerCards.owned, ["encompassing_defense"], "the card is still owned");
+    assertDeepEqual(state.round.cards.handIds, ["encompassing_defense"], "and still in hand");
+    assertEqual(state.round.abilityFocusEnergy.encompassing_defense, 17, "with its Focus energy");
+    assert(state.abilities.encompassing_defense, "and its cooldown slot");
+    assert(!("encompassing_ward" in state.abilities), "under the new id only");
+  });
+
+  test("normalize: a save written against the one-deadline Defense shape keeps its Defense", () => {
+    newGame();
+    const state = engine.normalizeState({
+      schemaVersion: engine.VERSION,
+      round: {
+        defense: { "4": 6, "5": 0 },
+        defenseExpiry: { "4": 42, "5": null }
+      }
+    });
+
+    assertEqual(engine.defenseInLand(state, "4"), 6, "the pool becomes the single layer it was");
+    assertDeepEqual(state.round.defense["4"], [{ amount: 6, expiresAt: 42 }], "deadline and all");
+    assertDeepEqual(state.round.defense["5"], [], "and an empty land stays empty");
+    assert(!("defenseExpiry" in state.round), "the retired field is dropped rather than carried");
+  });
+
   test("migration: a reset leaves the five auto-cast defaults standing", () => {
     newGame();
     const storage = memoryStorage();

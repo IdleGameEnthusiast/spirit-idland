@@ -534,7 +534,7 @@ function chipStrikeMarkup(state, landId) {
   `;
 }
 
-// The two things a land can be carrying that are neither units nor rates: a ward, and the
+// The two things a land can be carrying that are neither units nor rates: Defense, and the
 // Blight already lying there. Both ride in the chip's head row rather than in a row of their
 // own, because both answer "what is the state of this land" and neither is a count of pieces
 // standing on it.
@@ -547,7 +547,7 @@ function chipDefenseMarkup(state, landId) {
   if (defense <= 0) return "";
 
   // Teal, on the same rule that keeps the strike bar out of pressure red: red on a chip means
-  // Blight and wounds, and a ward is the one thing on the board that stops both.
+  // Blight and wounds, and Defense is the one thing on the board that stops both.
   return `
     <span class="chip-badge chip-defense" title="${locale(state).landDefenseLabel}">
       <svg class="tok" aria-hidden="true" focusable="false"><use href="#si-shield"/></svg>
@@ -735,7 +735,7 @@ function patchLandMeters(state) {
   const detail = dom.landDetail.querySelector("[data-pressure-detail]");
   if (detail) detail.textContent = pressureDetailText(state, detail.getAttribute("data-pressure-detail"));
 
-  // Present only while there is a ward to report. A row reading "Defense here: 0" on seven
+  // Present only while there is Defense to report. A row reading "Defense here: 0" on seven
   // lands out of eight would be a line of nothing, every frame.
   const defenseRow = dom.landDetail.querySelector("[data-defense-row]");
   if (defenseRow) {
@@ -926,7 +926,7 @@ function renderLandDetail(state) {
         <div class="detail-label">${t.ownForcesLabel}</div>
         <div class="detail-row"><span class="detail-key unit-dahan">${tokenIcon("dahan")}${t.dahanLabel}</span><span class="detail-val">${state.dahan[landId]}</span></div>
         <div class="detail-row"><span class="detail-key">${t.landBlightLabel}</span><span class="detail-val">${state.round.blightByLand[landId] || 0}</span></div>
-        <!-- A ward is laid and spent inside a round without anything rebuilding this panel,
+        <!-- Defense is laid and spent inside a round without anything rebuilding this panel,
              so the row is drawn once and both its value and its hidden-ness are patched every
              frame - the same treatment the pressure line above it gets. -->
         <div class="detail-row" data-defense-row="${landId}" hidden><span class="detail-key">${t.landDefenseLabel}</span><span class="detail-val" data-defense-detail="${landId}"></span></div>
@@ -2672,8 +2672,8 @@ function mapSignature(state) {
       damage.explorers.join("/"), damage.towns.join("/"), damage.cities.join("/"),
       state.dahan[landId],
       state.round.blightByLand[landId],
-      // The ward is chip markup now, not only patched text, so a cast that lays Defense on a
-      // quiet land has to rebuild the board - nothing else in this list would have moved.
+      // The Defense badge is chip markup now, not only patched text, so a cast that lays
+      // Defense on a quiet land has to rebuild the board - nothing else here would have moved.
       defenseInLand(state, landId)
     ].join("."));
   }

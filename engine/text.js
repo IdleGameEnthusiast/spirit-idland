@@ -105,14 +105,14 @@ function landPressure(state, landId) {
 
   // Defense first, and against the raw attack rather than against what the Dahan left of it.
   // Everything downstream then reads `effective` where it used to read `gross`, so a 6-attack
-  // land behind Defend 2 is a 4-attack land in every formula - which is what makes a ward
+  // land behind Defend 2 is a 4-attack land in every formula - which is what makes Defense
   // protect the Dahan as well as the land, something their own defence never does.
   const defense = defenseInLand(state, landId);
   const effective = Math.max(0, gross - defense);
   // Total denial is measured against Defense alone: Defend 6 covers a 6-attack land whatever
-  // else is standing in it. It is also the one thing that beats BLIGHT_FLOOR_FRACTION - a
-  // ward stops the seep a full stack of Dahan cannot - and that is bounded by the ward being
-  // spent one wave later, so no land is ever permanently safe.
+  // else is standing in it. It is also the one thing that beats BLIGHT_FLOOR_FRACTION -
+  // Defense stops the seep a full stack of Dahan cannot - and that is bounded by each layer
+  // being spent one wave after it first does anything, so no land is ever permanently safe.
   const denied = gross > 0 && effective <= 0;
   const held = gross > 0 && defence >= gross;
   const net = denied ? 0 : Math.max(effective - defence, effective * BLIGHT_FLOOR_FRACTION);
@@ -127,7 +127,7 @@ function landPressure(state, landId) {
     gross,
     dahan,
     defence,
-    // The ward on this land, what the invaders are left dealing after it, and whether it
+    // The Defense on this land, what the invaders are left dealing after it, and whether it
     // covered the attack outright. Three fields rather than one because the board draws the
     // pool, the formulas read the remainder, and the chip says which of the two stories to
     // tell.
@@ -209,7 +209,7 @@ function pressureChipText(state, landId) {
   const t = locale(state);
   const p = landPressure(state, landId);
   if (p.gross <= 0) return t.pressureNoInvaders;
-  // A ward that covered the attack outright replaces the line rather than decorating it:
+  // Defense that covered the attack outright replaces the line rather than decorating it:
   // there is no rate to quote and no next Blight to count down to, which is the whole of what
   // Defense bought and the one state the chip must not report as "0% / s - next in never".
   if (p.denied) return template(t.pressureDenied, { defense: p.defense, gross: p.gross });
@@ -231,10 +231,10 @@ function pressureDetailText(state, landId) {
     rate: pctText(p.blightPerSecond),
     eta: etaText(state, p.blightEta)
   };
-  // Three readings, and a ward changes which one is true: it covered everything, it covered
+  // Three readings, and Defense changes which one is true: it covered everything, it covered
   // some of it, or there is none and the Dahan are the whole of the answer.
   if (p.denied) return template(t.pressureDetailDenied, parts);
-  if (p.defense > 0) return template(t.pressureDetailWarded, parts);
+  if (p.defense > 0) return template(t.pressureDetailDefended, parts);
   return template(p.held ? t.pressureDetailHeld : t.pressureDetail, parts);
 }
 
@@ -312,8 +312,8 @@ function legendRows(state) {
         },
         {
           glyph: "shield",
-          term: t.legendWardTerm,
-          note: template(t.legendWardNote, { floor })
+          term: t.legendDefendTerm,
+          note: template(t.legendDefendNote, { floor })
         },
         { glyph: null, term: t.legendBarsTerm, note: t.legendBarsNote }
       ]

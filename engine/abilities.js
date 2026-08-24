@@ -694,8 +694,8 @@ function pushWorsensBuild(state, from, to) {
   return buildSeverity(landBuildsNext(state, to, after)) > buildSeverity(landBuildsNext(state, to));
 }
 
-// Cover as a single rank: Dahan and a ward together beat Dahan alone, which beat a ward alone,
-// which beats bare ground. Dahan outrank a ward because Dahan kill what arrives while a ward
+// Cover as a single rank: Dahan and Defense together beat Dahan alone, which beat Defense alone,
+// which beats bare ground. Dahan outrank Defense because Dahan kill what arrives while Defense
 // only absorbs it, and holding both is strictly better than holding either.
 function pushCoverRank(state, landId) {
   return ((state.dahan[landId] || 0) > 0 ? 2 : 0) + (defenseInLand(state, landId) > 0 ? 1 : 0);
@@ -1549,7 +1549,7 @@ function cloneCombatState(state) {
       fearEarned: 0,
       fearEarnedBase: 0,
       wavesResolved: state.round ? state.round.wavesResolved : 0,
-      // Wards carry for the same reason the track does - they steer a push (see
+      // Defense carries for the same reason the track does - they steer a push (see
       // pushCoverRank) and they cancel pressure outright (see landPressure), so a scratch
       // board without them measures a different island.
       defense: state.round ? state.round.defense : null

@@ -607,7 +607,7 @@ for the formulas these checks hold.
    **The seven cards.** Each walked the same way against the table in
    [04-economy-formulas.md](../spec/04-economy-formulas.md#the-seven-card-ladders), from its own
    cooldown down to a third of it: `pull_beneath` and `song_of_sanctity` six rungs from 10 beats
-   to 4, `uncanny_melting` and `natures_resilience` eight from 12 to 4, `encompassing_ward`
+   to 4, `uncanny_melting` and `natures_resilience` eight from 12 to 4, `encompassing_defense`
    thirteen from 20 to 7, `accelerated_rot` twenty from 30 to 10, `tsunami` thirty-three from 50
    to 17. Every card anchor lands in the 16–25 band, and `tsunami` opens **below**
    `pull_beneath` — the slowest card buys the cheapest beat, the same way round the kit has it
@@ -694,9 +694,11 @@ careless implementation passes by accident:
 
 1. **The offer is state.** Roll an offer, save, load, re-render — the same three ids. Only a paid
    re-roll changes them. A test that only reads the offer once cannot catch a render-time roll.
-2. **A ward's clock starts on use, not on cast.** Lay Defend 6 on an empty land, run several wave
-   intervals, then bring invaders in: the ward must still be there and must lapse one interval
-   after *that* moment. Assert both halves — a ward that never expires passes the first half.
+2. **A Defense layer's clock starts on use, not on cast.** Lay Defend 6 on an empty land, run several wave
+   intervals, then bring invaders in: the Defense must still be there and must lapse one interval
+   after *that* moment. Assert both halves — Defense that never expires passes the first half.
+   And a *second* cast landing on a land whose first is already lapsing must not die with it:
+   the layers carry their own clocks, and the attack draws on the oldest first.
 3. **Removal cannot rescue.** Bring `round.blight` to `threshold - 1`, let a tick take it to the
    threshold, and confirm the round has ended even though a removal was available in the same
    tick.
@@ -816,7 +818,7 @@ before the auto-cast toggle existed. The rule they enforce is in
 | `tests/compat.test.js` | A save from an earlier build still loads, still plays, still imports |
 | `tests/cards.test.js` | The power card pool, the drip, the offer, the hand and the cast step machine |
 | `tests/autobuy.test.js` | The auto-buy resolver and its Focus rung |
-| `tests/defense.test.js` | Wards: what they absorb and when they lapse |
+| `tests/defense.test.js` | Defense: what it absorbs, when each layer lapses, and in what order |
 | `tests/landstate.test.js` | Land state precedence (06) |
 
 `tests/compat.test.js` is the only suite that reads a fixture rather than building its state

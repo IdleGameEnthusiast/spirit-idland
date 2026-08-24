@@ -123,7 +123,7 @@ const I18N = {
       song_of_sanctity: "Lied der Unverletzlichkeit",
       uncanny_melting: "Unheimliches Schmelzen",
       natures_resilience: "Widerstandskraft der Natur",
-      encompassing_ward: "Umfassender Schutzwall",
+      encompassing_defense: "Umfassende Verteidigung",
       accelerated_rot: "Beschleunigte Fäulnis",
       tsunami: "Tsunami"
     },
@@ -144,7 +144,7 @@ const I18N = {
       song_of_sanctity: "Zerstört {destroy} Entdecker und verschiebt alle übrigen Entdecker. Ohne Entdecker im Ziel: entfernt stattdessen {blight} Ödnis.",
       uncanny_melting: "Stehen Invasoren im Ziel: {fear} Furcht je Invasor. Liegt das Ziel in {terrains}: entfernt {blight} Ödnis.",
       natures_resilience: "Verteidigen {defend}. Entfernt {blight} Ödnis.",
-      encompassing_ward: "Verteidigen {defend} in jedem Gebiet.",
+      encompassing_defense: "Verteidigen {defend} in jedem Gebiet.",
       accelerated_rot: "{fear} Furcht. {damage} Schaden. Entfernt {blight} Ödnis.",
       tsunami: "Nur an der Küste: {fear} Furcht, {damage} Schaden, zerstört {dahan} Dahan. Ist der Schalter an, trifft es jede andere Küste mit {alsoFear} Furcht und {alsoDamage} Schaden und zerstört dort {alsoDahan} Dahan."
     },
@@ -427,11 +427,11 @@ const I18N = {
     pressureChip: "+{rate}% / s - nächste in {eta}",
     pressureDetail: "{gross} Schaden - {defence} Dahan = {net}/s. +{rate}% Ödnis pro Sekunde, nächste in {eta}.",
     pressureDetailHeld: "{gross} Schaden gegen {defence} Dahan-Abwehr: aufgehalten, aber {net}/s sickern durch. +{rate}% Ödnis pro Sekunde, nächste in {eta}.",
-    // Ein Schutzwall, der den ganzen Angriff auffängt: kein Sickern, kein Verlust an Dahan.
-    pressureDenied: "abgeschirmt - Verteidigung {defense} deckt {gross} Schaden",
-    pressureDetailDenied: "{gross} Schaden gegen Verteidigung {defense}: nichts kommt durch. Der Schutzwall vergeht eine Welle, nachdem er zum ersten Mal gewirkt hat.",
-    // Ein Schutzwall, der nur einen Teil auffängt - der Rest trifft das Gebiet als kleinerer Angriff.
-    pressureDetailWarded: "{gross} Schaden - Verteidigung {defense} = {effective}, davon {defence} durch Dahan = {net}/s. +{rate}% Ödnis pro Sekunde, nächste in {eta}.",
+    // Eine Verteidigung, die den ganzen Angriff auffängt: kein Sickern, kein Verlust an Dahan.
+    pressureDenied: "verteidigt - Verteidigung {defense} deckt {gross} Schaden",
+    pressureDetailDenied: "{gross} Schaden gegen Verteidigung {defense}: nichts kommt durch. Jeder Einsatz vergeht eine Welle, nachdem er zum ersten Mal gewirkt hat.",
+    // Eine Verteidigung, die nur einen Teil auffängt - der Rest trifft das Gebiet als kleinerer Angriff.
+    pressureDetailDefended: "{gross} Schaden - Verteidigung {defense} = {effective}, davon {defence} durch Dahan = {net}/s. +{rate}% Ödnis pro Sekunde, nächste in {eta}.",
     landDefenseLabel: "Verteidigung hier",
     buildChip: "+1 {unit}",
     buildChipNone: "nichts hier",
@@ -459,8 +459,8 @@ const I18N = {
     legendDahanNote: "Deine Leute, aus Holz statt aus weißem Kunststoff. Solange sie stehen, nehmen sie je {damage} Schaden vom Angriff ihres Gebiets weg. {health} Abwehrkraft, und sie fallen um {rate}% pro Punkt durchkommenden Schaden und Sekunde - gleich schnell, wie viele auch dort stehen.",
     legendStrikeTerm: "Dahan-Angriff",
     legendStrikeNote: "Alle {seconds}s schlagen alle Dahan zu, je {damage} Schaden, in jedem Gebiet mit Invasoren. Eine eigene Uhr, nicht die der Welle - deshalb zählt die Leiste oben zwei Zeiten.",
-    legendWardTerm: "Schutzwall",
-    legendWardNote: "Fängt so viel Angriff ab, wie er groß ist. Deckt er den ganzen Angriff, kommt gar keine Ödnis durch - als Einziges, denn er schlägt auch die {floor}% oben. Er vergeht eine Welle, nachdem er zum ersten Mal etwas bewirkt hat.",
+    legendDefendTerm: "Verteidigen",
+    legendDefendNote: "Fängt so viel Angriff ab, wie sie groß ist. Deckt sie den ganzen Angriff, kommt gar keine Ödnis durch - als Einziges, denn sie schlägt auch die {floor}% oben. Jeder Einsatz vergeht eine Welle, nachdem er zum ersten Mal etwas bewirkt hat, und der älteste wird zuerst verbraucht - was ein Angriff nie gebraucht hat, wartet weiter.",
     legendBarsTerm: "Die Balken",
     legendBarsNote: "Zwei je Gebiet: die Ödnis, die sich zum nächsten Fleck füllt, und die Verluste der Dahan. Beide laufen weiter, auch wenn sich die Zahl noch nicht bewegt hat - erst der volle Balken kostet eine Figur. Der Ring auf einer Figur zeigt, wie viel Abwehrkraft ihr fehlt.",
     legendBuildNote: "Zuerst. Jedes Gebiet des Bau-Geländes, in dem Invasoren stehen, bekommt ein Dorf - oder eine Stadt, wenn dort schon mehr Dörfer als Städte sind. Leere Gebiete bauen nichts.",
@@ -645,7 +645,7 @@ const I18N = {
       song_of_sanctity: "Song of Sanctity",
       uncanny_melting: "Uncanny Melting",
       natures_resilience: "Nature's Resilience",
-      encompassing_ward: "Encompassing Ward",
+      encompassing_defense: "Encompassing Defense",
       accelerated_rot: "Accelerated Rot",
       tsunami: "Tsunami"
     },
@@ -665,7 +665,7 @@ const I18N = {
       song_of_sanctity: "Destroy {destroy} Explorer, then push all other Explorers. With no Explorer in the target, remove {blight} Blight instead.",
       uncanny_melting: "If Invaders are present, {fear} Fear per Invader. If the target land is {terrains}, remove {blight} Blight.",
       natures_resilience: "Defend {defend}. Remove {blight} Blight.",
-      encompassing_ward: "Defend {defend} in each land.",
+      encompassing_defense: "Defend {defend} in each land.",
       accelerated_rot: "{fear} Fear. {damage} damage. Remove {blight} Blight.",
       tsunami: "Coastal land only: {fear} Fear, {damage} damage, destroy {dahan} Dahan. With the switch on, each other coastal land takes {alsoFear} Fear and {alsoDamage} damage and loses {alsoDahan} Dahan."
     },
@@ -952,11 +952,11 @@ const I18N = {
     pressureChip: "+{rate}% / s - next in {eta}",
     pressureDetail: "{gross} damage - {defence} Dahan = {net}/s. +{rate}% Blight per second, next in {eta}.",
     pressureDetailHeld: "{gross} damage against {defence} Dahan defence: held, but {net}/s seeps through. +{rate}% Blight per second, next in {eta}.",
-    // A ward that covered the whole attack: no seep, and no Dahan lost either.
-    pressureDenied: "warded - Defend {defense} covers {gross} damage",
-    pressureDetailDenied: "{gross} damage against Defend {defense}: nothing gets through. The ward lapses one wave after the first moment it did anything.",
-    // A ward that covered part of it - what is left hits the land as a smaller attack.
-    pressureDetailWarded: "{gross} damage - Defend {defense} = {effective}, less {defence} Dahan = {net}/s. +{rate}% Blight per second, next in {eta}.",
+    // Defense that covered the whole attack: no seep, and no Dahan lost either.
+    pressureDenied: "defended - Defend {defense} covers {gross} damage",
+    pressureDetailDenied: "{gross} damage against Defend {defense}: nothing gets through. Each cast lapses one wave after the first moment it did anything.",
+    // Defense that covered part of it - what is left hits the land as a smaller attack.
+    pressureDetailDefended: "{gross} damage - Defend {defense} = {effective}, less {defence} Dahan = {net}/s. +{rate}% Blight per second, next in {eta}.",
     landDefenseLabel: "Defense here",
     buildChip: "+1 {unit}",
     buildChipNone: "nothing here",
@@ -984,8 +984,8 @@ const I18N = {
     legendDahanNote: "Your people, in wood rather than white plastic. While they stand, each cancels {damage} damage from their land's attack. {health} health, and they fall at {rate}% per point of damage that gets through per second - at the same rate however many are standing there.",
     legendStrikeTerm: "Dahan attack",
     legendStrikeNote: "Every {seconds}s all Dahan strike for {damage} each, in every land holding invaders. Its own clock, not the wave's - which is why the strip above counts two.",
-    legendWardTerm: "Ward",
-    legendWardNote: "Absorbs as much attack as it is worth. Cover the whole attack and no Blight gets through at all - the only thing that does, because it beats the {floor}% above. It lapses one wave after the first moment it did anything.",
+    legendDefendTerm: "Defend",
+    legendDefendNote: "Absorbs as much attack as it is worth. Cover the whole attack and no Blight gets through at all - the only thing that does, because it beats the {floor}% above. Each cast lapses one wave after the first moment it did anything, and the oldest is spent first - what an attack never needed keeps waiting.",
     legendBarsTerm: "The bars",
     legendBarsNote: "Two per land: Blight filling toward the next splotch, and the Dahan's casualties. Both keep running while the count still reads the same - only a full bar costs a piece. The ring on a piece shows the health it has lost.",
     legendBuildNote: "First. Every land of the Build terrain holding invaders gains a Town - or a City if it already has more towns than cities. Empty lands build nothing.",
