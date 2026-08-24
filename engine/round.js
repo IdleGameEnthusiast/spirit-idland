@@ -190,10 +190,9 @@ function startRound(state) {
   // card, and the round has to earn the right to hold it all over again. Cleared before
   // createAbilityState below, so the empty hand is what the new bar is built from.
   state.round.cards = createRoundCardsState();
-  // Wards go with them. A ward is a thing a card did, so it can no more outlive the round than
-  // the card can.
+  // Defense goes with them. Defense is a thing a card did, so it can no more outlive the round
+  // than the card can - banked layers included.
   state.round.defense = createDefenseByLand();
-  state.round.defenseExpiry = createDefenseExpiry();
 
   state.invaders = createInvaderCounts();
   state.invaderDamage = createInvaderDamage();

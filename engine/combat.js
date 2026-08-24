@@ -400,18 +400,19 @@ function blightReached(state) {
 // One land, one slice of time. Both bars advance from the same snapshot of the land, so a
 // Dahan that falls this slice still defended against Blight for the whole of it.
 function resolveLandCombat(state, land, dt) {
-  // Before the pressure is read, so a ward whose wave is up cannot cancel one more tick of
-  // damage on its way out.
+  // Before the pressure is read, so a Defense layer whose wave is up cannot cancel one more
+  // tick of damage on its way out.
   expireDefense(state, land);
 
   const p = landPressure(state, land);
   const out = { blightGained: 0, dahanLost: 0 };
   if (p.gross <= 0) return out;
 
-  // The attack arrived, so the ward has now done something and its wave starts here. It keeps
-  // its whole value for that wave and is then gone entirely, unused points and all - which is
-  // what "any use spends the whole pool" means, and why a stockpile needs no cap.
-  if (p.defense > 0) markDefenseUsed(state, land);
+  // The attack arrived, so the Defense has now done something and the wave starts here - for
+  // as many layers as it took to cover `p.gross`, oldest first, and for no more than that. Each
+  // layer touched keeps its whole value for that wave and is then gone entirely, unused points
+  // and all; the layers behind it are still waiting, unstarted. See markDefenseUsed.
+  if (p.defense > 0) markDefenseUsed(state, land, p.gross);
 
   if (p.blightPerSecond > 0) {
     let progress = state.round.blightProgress[land] + p.blightPerSecond * dt;

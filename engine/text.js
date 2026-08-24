@@ -54,31 +54,84 @@ function abilityName(state, abilityId) {
   return (t.abilityNames && t.abilityNames[abilityId]) || abilityId;
 }
 
+// The numbers one record hands its description. Pulled out of abilityText because the tier
+// list below writes the same sentence for a tier the spirit is not standing at, and the two
+// must substitute identically - a tier read ahead of time that quoted different figures from
+// the one eventually bought would be worse than not showing it at all.
+function abilityRecordVars(record) {
+  return {
+    amount: record.amount || 0,
+    damage: record.damage || 0,
+    coastal: record.coastalBonus || 0,
+    push: record.pushCount || 0,
+    sea: record.seaCount || 0
+  };
+}
+
+// The description for one tier of a tiered ability, by index. Falls back to the last written
+// text rather than to nothing, so a tier added to ABILITIES without its translation shows the
+// wrong sentence loudly instead of an empty card.
+function abilityTierText(state, abilityId, tierIndex, record) {
+  const t = locale(state);
+  const entry = (t.abilityTexts && t.abilityTexts[abilityId]) || "";
+  const raw = Array.isArray(entry)
+    ? (entry[clamp(tierIndex || 0, 0, entry.length - 1)] || "")
+    : entry;
+  return template(raw, abilityRecordVars(record));
+}
+
 // The record's own numbers are substituted into its description, so a kit tuned in ABILITIES
 // never leaves a card promising something the effect no longer does. A tiered ability picks
 // the text for the tier it is standing at, from the array in abilityTexts.
 function abilityText(state, abilityId) {
   const t = locale(state);
-  const entry = (t.abilityTexts && t.abilityTexts[abilityId]) || "";
   const record = abilityRecord(state, abilityId) || {};
-  const raw = Array.isArray(entry)
-    ? (entry[clamp(record.tier || 0, 0, entry.length - 1)] || "")
-    : entry;
 
   // A card's numbers live in its step list rather than in fields on the record, so they are
   // read back out of it - see cardTextVars. Same contract either way: the description is
   // written from the effect, never beside it.
-  const vars = isPowerCard(abilityId)
-    ? cardTextVars(state, record)
-    : {
-        amount: record.amount || 0,
-        damage: record.damage || 0,
-        coastal: record.coastalBonus || 0,
-        push: record.pushCount || 0,
-        sea: record.seaCount || 0
-      };
+  if (isPowerCard(abilityId)) {
+    const entry = (t.abilityTexts && t.abilityTexts[abilityId]) || "";
+    return template(Array.isArray(entry) ? entry[0] || "" : entry, cardTextVars(state, record));
+  }
 
-  return template(raw, vars);
+  return abilityTierText(state, abilityId, record.tier || 0, record);
+}
+
+/* Every tier of a tiered ability at once, in ladder order - what the card's tier chip opens.
+ *
+ * The whole ladder is written from ABILITIES rather than from a second list of prose, for the
+ * same reason abilityText is: a tier retuned in content.js must not leave a preview promising
+ * the damage it used to do. Each row is built from that tier's own record, so a tier read
+ * ahead of time says exactly what it will say once bought.
+ *
+ * `status` is the one thing here the player cannot read off the numbers: "held" is the tier
+ * standing in the slot right now, "spent" the ones behind it, "ahead" the ones still for sale.
+ * Only the tier directly ahead carries a `cost` - the rest are priced through it, and quoting
+ * a total the shop will never charge in one go would invent a price the game does not have.
+ *
+ * Cooldowns take the round's permanent haste and the speed dial, exactly as the countdown on
+ * the card does: the list sits beside a running clock and must not quote a different one.
+ */
+function abilityTierRows(state, abilityId) {
+  const base = abilityBaseRecord(abilityId);
+  if (!base || !Array.isArray(base.tiers)) return [];
+  const held = abilityTier(state, abilityId);
+  const mult = roundCooldownMult(state);
+
+  return base.tiers.map((tier, index) => {
+    const record = { ...base, ...tier, tier: index };
+    // The price of the rung, read off the tier below it - the same field abilityUpgradeCost
+    // charges, so the list and the button in the foot can never quote different money.
+    const cost = index === held + 1 ? Number(base.tiers[index - 1].upgradeCost) : NaN;
+    return {
+      tier: index + 1,
+      status: index === held ? "held" : index < held ? "spent" : "ahead",
+      text: abilityTierText(state, abilityId, index, record),
+      seconds: dialSecondsText(state, (record.cooldownSeconds || 0) * mult),
+      cost: Number.isFinite(cost) ? cost : null
+    };
+  });
 }
 
 // Everything a land's fight is doing right now, in one object. The chip, the detail panel,
@@ -105,14 +158,14 @@ function landPressure(state, landId) {
 
   // Defense first, and against the raw attack rather than against what the Dahan left of it.
   // Everything downstream then reads `effective` where it used to read `gross`, so a 6-attack
-  // land behind Defend 2 is a 4-attack land in every formula - which is what makes a ward
+  // land behind Defend 2 is a 4-attack land in every formula - which is what makes Defense
   // protect the Dahan as well as the land, something their own defence never does.
   const defense = defenseInLand(state, landId);
   const effective = Math.max(0, gross - defense);
   // Total denial is measured against Defense alone: Defend 6 covers a 6-attack land whatever
-  // else is standing in it. It is also the one thing that beats BLIGHT_FLOOR_FRACTION - a
-  // ward stops the seep a full stack of Dahan cannot - and that is bounded by the ward being
-  // spent one wave later, so no land is ever permanently safe.
+  // else is standing in it. It is also the one thing that beats BLIGHT_FLOOR_FRACTION -
+  // Defense stops the seep a full stack of Dahan cannot - and that is bounded by each layer
+  // being spent one wave after it first does anything, so no land is ever permanently safe.
   const denied = gross > 0 && effective <= 0;
   const held = gross > 0 && defence >= gross;
   const net = denied ? 0 : Math.max(effective - defence, effective * BLIGHT_FLOOR_FRACTION);
@@ -127,7 +180,7 @@ function landPressure(state, landId) {
     gross,
     dahan,
     defence,
-    // The ward on this land, what the invaders are left dealing after it, and whether it
+    // The Defense on this land, what the invaders are left dealing after it, and whether it
     // covered the attack outright. Three fields rather than one because the board draws the
     // pool, the formulas read the remainder, and the chip says which of the two stories to
     // tell.
@@ -209,7 +262,7 @@ function pressureChipText(state, landId) {
   const t = locale(state);
   const p = landPressure(state, landId);
   if (p.gross <= 0) return t.pressureNoInvaders;
-  // A ward that covered the attack outright replaces the line rather than decorating it:
+  // Defense that covered the attack outright replaces the line rather than decorating it:
   // there is no rate to quote and no next Blight to count down to, which is the whole of what
   // Defense bought and the one state the chip must not report as "0% / s - next in never".
   if (p.denied) return template(t.pressureDenied, { defense: p.defense, gross: p.gross });
@@ -231,10 +284,10 @@ function pressureDetailText(state, landId) {
     rate: pctText(p.blightPerSecond),
     eta: etaText(state, p.blightEta)
   };
-  // Three readings, and a ward changes which one is true: it covered everything, it covered
+  // Three readings, and Defense changes which one is true: it covered everything, it covered
   // some of it, or there is none and the Dahan are the whole of the answer.
   if (p.denied) return template(t.pressureDetailDenied, parts);
-  if (p.defense > 0) return template(t.pressureDetailWarded, parts);
+  if (p.defense > 0) return template(t.pressureDetailDefended, parts);
   return template(p.held ? t.pressureDetailHeld : t.pressureDetail, parts);
 }
 
@@ -312,8 +365,8 @@ function legendRows(state) {
         },
         {
           glyph: "shield",
-          term: t.legendWardTerm,
-          note: template(t.legendWardNote, { floor })
+          term: t.legendDefendTerm,
+          note: template(t.legendDefendNote, { floor })
         },
         { glyph: null, term: t.legendBarsTerm, note: t.legendBarsNote }
       ]

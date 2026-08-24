@@ -156,14 +156,14 @@ island board, and the between-round shop.
 - The board itself: eight lands drawn as one island, ocean along the coast edge, cliffs on
   the others
 - Per land, on the board: land number, terrain, invader glyphs with counts (nonzero only),
-  Dahan pips, and two **head badges** — the ward standing over the land and the Blight already
+  Dahan pips, and two **head badges** — the Defense standing over the land and the Blight already
   taken in it — each drawn only when its value is nonzero
 - The head badges share one shape, a **glyph and its number in a dark pill**, so the eye learns
   the form once and afterwards reads only the colour. Both take a glyph rather than a bare
   integer: they are the only two things on a chip that are not a count of pieces standing on the
   land, and a number alone beside the terrain name has no way to say what it counts.
-  - **Defense** — a shield, in the calm teal. Until now a ward was drawn on the board only in the
-    pressure line, and only when it covered the attack outright; a *partial* ward, which is most
+  - **Defense** — a shield, in the calm teal. Until now Defense was drawn on the board only in the
+    pressure line, and only when it covered the attack outright; a *partial* cover, which is most
     of them, was invisible on the chip the player picks their next target from. Teal by the same
     rule that governs the strike bar: red on a chip means Blight and wounds, and this is the one
     thing on the board that stops both
@@ -277,8 +277,8 @@ island board, and the between-round shop.
 - On the land a pending ability target applies to: highlight it as a legal click
 - A land detail panel for one selected land: the same fight readout in long form (gross
   damage, Dahan defence, net, rate, ETA), invader counts with partial-HP hints, Dahan,
-  Blight taken here, and its neighbours. Rows that hide themselves — the ward's, present only
-  while there is a ward to report — must hide in **CSS as well as in the attribute**: a
+  Blight taken here, and its neighbours. Rows that hide themselves — the Defense row, present only
+  while there is Defense to report — must hide in **CSS as well as in the attribute**: a
   `display: flex` row beats the browser's own rule for `[hidden]`, which is what had the panel
   printing "Defense here: 0" on all eight lands
 - **With no land selected the same panel shows the legend** — see
@@ -542,6 +542,8 @@ from the dev tools, and still is.
   inside a button is not markup. The card becomes a container holding two: the cast surface,
   and the tier row beneath it. It keeps the same card styling either way, so the bar still
   reads as one column of equal things.
+- **The tier chip is a fold, and the whole ladder is behind it** — see
+  [the tier list](#the-tier-list) below.
 - **An ability whose automation is owned carries a switch in its card**, which is what says
   whether that automation still casts. It sits inside the card, beside the cast button it
   automates — the same rule that puts the auto-wave toggle beside the wave countdown and the
@@ -695,6 +697,71 @@ exists to prevent, reintroduced by the control meant to be harmless. On `click` 
 happens after the event has been delivered. The click is not swallowed either: this is an inline
 drawer, not a modal, and a click on the board is a click on the board.
 
+## The tier list
+
+The ladder behind the tiered card's tier chip: every tier the ability has, the one it stands
+at marked. Shut by default, and folded out by clicking the chip.
+
+### Why
+
+The chip named the tier and stopped there, which answers *where am I* and not *where does this
+go* — and the Innate is the one ability in the kit whose whole shape is the second question.
+The foot's price says what the next tier costs but not what it **is**, so a player weighing
+40 Energy against a Focus rung was pricing something they had never seen. Three tiers that
+replace each other wholesale is the most interesting decision the round has, and it was being
+made blind.
+
+### Rules
+
+- **The chip is the handle.** It keeps the class it wore as a label, so the foot's layout is
+  untouched, and gains a caret and `aria-expanded` on top — the same fold the legend head and
+  the shop's sold-out divider are, at chip size. It is drawn as a fold rather than as a
+  control: no fill and no border, because the foot beside it already carries a real price bar
+  and two filled buttons on one row read as two things to buy.
+- **The chip must not cost the price its line.** The foot is the narrowest row on the card,
+  and the caret is width the bare span did not take. `Tier 3: 150 Energy` broken over two lines
+  doubles the foot's height and shoves every card below it down the rail, so the price never
+  wraps and never shrinks — the chip is the shorter label and is the one that gives. The chip
+  carries no padding of its own for the same reason.
+- **It stays live when the round is not running.** Every other pressable thing in the bar goes
+  dead between rounds because it spends something. This spends nothing — it is reading matter,
+  and the shop between rounds is exactly where the next round's tier is being decided.
+- **The list is not a cast surface.** The bar casts on anything that falls through its click
+  handler, so the list claims its own clicks. Without that, scanning what tier 3 does would
+  arm tier 2 at the next land clicked.
+- **Every row is written from `ABILITIES`, through `abilityTierRows`.** Same rule `abilityText`
+  follows, and for the same reason: a tier retuned in `content.js` must not leave a preview
+  promising damage it no longer does. A tier read ahead of time says exactly what it will say
+  once bought — that is the claim the list makes, and
+  [08-acceptance-tests.md](./08-acceptance-tests.md#ability-checks) holds it.
+- **Only the rung actually for sale carries a price**, and it is the same figure
+  `abilityUpgradeCost` charges — read off the tier below it, which is the field the purchase
+  spends. The tiers past it are priced through it, and quoting a total the shop will never
+  charge in one go would invent a price the game does not have.
+- **Cooldowns go through `dialSecondsText`**, like every other watched duration, and take the
+  round's permanent haste. The list sits inches from a running countdown and must not quote a
+  different clock.
+- **Three states, readable from the corner of the eye.** The tier in the slot is lit and marked
+  down its side; the ones behind it are faded to the record they are; the ones ahead sit at
+  full legibility. The Energy accent picks out the price, because Energy is what buys a tier.
+
+| `status` | Means | Tag |
+| --- | --- | --- |
+| `held` | the tier in the slot right now | Current |
+| `spent` | behind it, no longer castable | Passed |
+| `ahead` | still for sale | its price, or Later |
+
+### Where the open state lives
+
+In `ui.js`, not in the save — a view preference, the same reasoning as the shop's sold-out
+fold. It is **not** in the ability bar's rebuild signature, so folding is done in place; the
+flag is still set, so the next real rebuild — a tier bought, a language switch — draws it the
+way it was left. Buying the tier is exactly the moment the list is open, which is why the flag
+cannot live inside the render.
+
+`.tier-list` needs `display: none` under `[hidden]` for the fold to take — the same trap the
+legend body and the sold-out half both fell into.
+
 ## Power Cards
 
 The feature is [10-power-cards.md](./10-power-cards.md). Four surfaces, each reusing a shape the
@@ -813,16 +880,16 @@ opacity for as long as the fx is fresh, and the patch that empties the layer is 
 away — appearing and disappearing with no scale and no fade between.
 
 On the board a land carrying **Defense** reads it three ways. The **shield badge** in the chip's
-head carries the ward's points, on any land holding a ward at all — it is the only one of the
-three that shows a partial ward at a glance, and the only one visible while the eye is on the
+head carries the Defense points, on any land carrying Defense at all — it is the only one of the
+three that shows a partial cover at a glance, and the only one visible while the eye is on the
 board rather than on one chip's text. The pressure chip and the detail line say which of three
-stories is true — no ward, a partial one (spelled out as a reduction), or total denial, which
+stories is true — no Defense, a partial cover (spelled out as a reduction), or total denial, which
 replaces the rate line rather than decorating it. A denied land must not report "0% / s, next in
-never": there is no rate to quote, and that is the whole of what the ward bought. The land panel
-carries the ward's remaining points in its own forces block, present only while there is a ward
+never": there is no rate to quote, and that is the whole of what the Defense bought. The land panel
+carries the remaining Defense points in its own forces block, present only while there is Defense
 to report.
 
-Because the badge is chip markup rather than per-frame patched text, **the ward is part of the
+Because the badge is chip markup rather than per-frame patched text, **the Defense is part of the
 board's rebuild signature**. Nothing else in that signature moves when a cast lays Defense on a
 quiet land, so without it the shield would appear a wave late.
 
@@ -916,7 +983,7 @@ none of the three.
   `glyph` names a *token* — `blight`, `shield`, `axe`, or an invader/Dahan type — and never a
   sprite id. `ui.js` owns the map from token to sprite, which is what keeps the engine free of
   the DOM. A `null` glyph is a row about a rule rather than about a piece.
-- **A symbol in the legend wears the colour it wears on the board.** The ward is
+- **A symbol in the legend wears the colour it wears on the board.** The Defense shield is
   `--accent-calm`, the strike axe `--dahan-ink`, the Blight splotch the same grey as the chip
   badge. The whole claim of a legend is that the two are one symbol; a recoloured copy breaks
   it silently.
@@ -936,7 +1003,7 @@ none of the three.
   itself: a folded panel and a vanished one must not look the same. The state is
   `ui.legendCollapsed`, it persists, and **no engine path writes it**: unlike the auto-buy
   sheet, which `startRound` folds away, this one is folded only by the player. `.detail-body`
-  needs `display: none` under `[hidden]` for the fold to take, the same trap the ward row fell
+  needs `display: none` under `[hidden]` for the fold to take, the same trap the Defense row fell
   into.
 
 ### Contents
@@ -946,7 +1013,7 @@ Three blocks, in the order a round teaches them:
 | Block | Rows |
 | --- | --- |
 | Invaders | Explorer, Town, City — damage and health, live |
-| The fight | Blight (no attack phase, the floor, the threshold), Dahan, the strike clock, the ward, the two bars |
+| The fight | Blight (no attack phase, the floor, the threshold), Dahan, the strike clock, Defend, the two bars |
 | The wave | Build, Discover, and the track sliding — in the order `resolveWave` runs them |
 
 ## The Tutorial's Coach Card

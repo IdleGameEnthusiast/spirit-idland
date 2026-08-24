@@ -31,29 +31,50 @@ function createRoundCardsState() {
   };
 }
 
-// A ward is a number on a land, and its deadline is stored beside it as the `elapsedSeconds`
-// at which it lapses rather than as a countdown. That is what lets the speed dial and the wave
+// Defense on a land is a **stack of layers**, oldest first: one entry per cast, each carrying
+// its own amount and its own deadline. The deadline is stored as the `elapsedSeconds` at which
+// that layer lapses rather than as a countdown, which is what lets the speed dial and the wave
 // gate need no special case here: both already move that clock, and neither has to know that
 // Defense exists.
+//
+// One shared deadline per land was the first shape and it was wrong: a second cast landing on a
+// land whose first cast was already lapsing died with it, so Defend 6 laid on top of a spent
+// Defend 2 was gone within the tick. See the note above defenseInLand.
 function createDefenseByLand() {
-  return createLandMap(() => 0);
+  return createLandMap(() => []);
 }
 
-function createDefenseExpiry() {
-  return createLandMap(() => null);
+// Migration data as much as normalization. The layered shape replaced a numeric
+// `round.defense` paired with a `round.defenseExpiry` map, so a save written against the old
+// shape arrives here as a number and is folded into the single layer it described.
+function normalizeDefenseLayers(raw, legacyExpiry) {
+  if (typeof raw === "number" || typeof raw === "string") {
+    const amount = Math.max(0, Math.floor(Number(raw) || 0));
+    return amount > 0 ? [{ amount, expiresAt: normalizeDefenseExpiresAt(legacyExpiry) }] : [];
+  }
+  if (!Array.isArray(raw)) return [];
+
+  const layers = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") continue;
+    const amount = Math.max(0, Math.floor(Number(entry.amount) || 0));
+    if (amount <= 0) continue;
+    layers.push({ amount, expiresAt: normalizeDefenseExpiresAt(entry.expiresAt) });
+  }
+  return layers;
 }
 
-function normalizeDefense(defense) {
+// `null` and not 0 for a layer that has never been used: a deadline of 0 is a real reading of
+// the round clock, so the two cannot share a value.
+function normalizeDefenseExpiresAt(raw) {
+  const value = Number(raw);
+  return typeof raw === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function normalizeDefense(defense, legacyExpiry) {
   const raw = defense || {};
-  return createLandMap((landId) => Math.max(0, Math.floor(Number(raw[landId]) || 0)));
-}
-
-function normalizeDefenseExpiry(expiry) {
-  const raw = expiry || {};
-  return createLandMap((landId) => {
-    const value = Number(raw[landId]);
-    return Number.isFinite(value) && value > 0 ? value : null;
-  });
+  const legacy = legacyExpiry || {};
+  return createLandMap((landId) => normalizeDefenseLayers(raw[landId], legacy[landId]));
 }
 
 // Unknown ids dropped, duplicates collapsed. Both lists are rebuilt from POWER_CARD_IDS order
@@ -418,67 +439,92 @@ function acceptPowerCard(state, cardId) {
 
 /* ---------- Defense ----------
  *
- * A ward laid on a land: it waits, unspent, for as long as it takes, cancels invader attack
+ * Defense laid on a land: it waits, unspent, for as long as it takes, cancels invader attack
  * when the attack arrives, and is gone one wave later.
  *
- * Five things about it are load-bearing, and every one of them is deliberate:
+ * Six things about it are load-bearing, and every one of them is deliberate:
  *
  *  - Total denial is measured against Defense alone, not against Defense plus what the Dahan
  *    standing there cancel. Otherwise one point of Defense would flip a Dahan-held land from
  *    seeping to immune and the number printed on the card would stop meaning anything.
  *  - Total denial ignores BLIGHT_FLOOR_FRACTION. A held land seeps a quarter of its gross and
- *    no stack of Dahan can stop that; a ward can. The acceptance rule that no land is ever
- *    permanently safe survives, because a ward is spent after one wave - safety is now
+ *    no stack of Dahan can stop that; Defense can. The acceptance rule that no land is ever
+ *    permanently safe survives, because Defense is spent after one wave - safety is now
  *    purchasable by the wave and still never by the round.
  *  - Below the threshold it is a plain reduction, read by every formula as a smaller attack.
  *    So Defense protects Dahan, which their own defence does not; the price is that it runs out.
- *  - It expires one full wave interval after it first does anything, not at the next wave
+ *  - A layer expires one full wave interval after it first does anything, not at the next wave
  *    boundary. Boundary consumption made the cast time against the visible wave clock decide
- *    whether a ward was worth twenty seconds or one - a trap a HUD countdown teaches good
+ *    whether a cast was worth twenty seconds or one - a trap a HUD countdown teaches good
  *    players to exploit and never teaches new ones at all.
- *  - Any use spends the whole pool, which is what stops a ward from being a stat and why
- *    stockpiling needs no cap: eight casts on a quiet land do bank Defend 16, and it pays out
- *    exactly once.
+ *  - Any use spends the whole layer, which is what stops Defense from being a stat: Defend 6
+ *    that cancelled 2 is gone with the 4 unused.
+ *  - **Each cast is its own layer, with its own clock, and the attack draws on the oldest
+ *    first.** This is the rule the other five hang off, and the one shared per-land deadline it
+ *    replaced was a bug: a land behind a spent Defend 2 that then took Defend 6 lost all 8 on
+ *    the older layer's deadline. Now the 2 lapses on its own clock and the 6 is still standing,
+ *    untouched, because nothing has yet needed it. Stockpiling still needs no cap - eight casts
+ *    on a quiet land bank Defend 16 there and a 1-attack land will spend those layers one at a
+ *    time, each for one wave, rather than all sixteen at once.
  */
 
-function defenseInLand(state, landId) {
+function defenseLayers(state, landId) {
   const map = state.round && state.round.defense;
-  return Math.max(0, Math.floor((map && map[landId]) || 0));
+  const layers = map && map[landId];
+  return Array.isArray(layers) ? layers : [];
+}
+
+function defenseInLand(state, landId) {
+  let total = 0;
+  for (const layer of defenseLayers(state, landId)) total += layer.amount;
+  return total;
 }
 
 function addDefense(state, landId, amount) {
   const gain = Math.max(0, Math.floor(Number(amount) || 0));
   if (gain <= 0 || !isLandId(landId)) return 0;
   if (!state.round.defense) state.round.defense = createDefenseByLand();
-  if (!state.round.defenseExpiry) state.round.defenseExpiry = createDefenseExpiry();
-  // Additive and uncapped, and it does not restart a clock already running: a ward stacked on
-  // top of one that has begun to lapse lapses with it, rather than the second cast quietly
-  // buying the first one more wave.
-  state.round.defense[landId] = defenseInLand(state, landId) + gain;
+  if (!Array.isArray(state.round.defense[landId])) state.round.defense[landId] = [];
+  // Additive and uncapped for every reading that asks what this land is carrying, but stored as
+  // its own layer: a cast landing on a land that is already lapsing must not inherit that
+  // deadline, and must not hand the older layer a fresh one either.
+  state.round.defense[landId].push({ amount: gain, expiresAt: null });
   return gain;
 }
 
-// Clears a ward whose wave is up, and returns whether anything is still standing. Run at the
-// top of a land's combat, before the pressure is read, so a lapsed ward cannot cancel one more
-// tick of damage on its way out.
+// Drops every layer whose wave is up, and returns whether anything is still standing. Run at
+// the top of a land's combat, before the pressure is read, so a lapsed layer cannot cancel one
+// more tick of damage on its way out.
 function expireDefense(state, landId) {
-  if (defenseInLand(state, landId) <= 0) return false;
-  const expiry = (state.round.defenseExpiry || {})[landId];
-  if (expiry !== null && expiry !== undefined && state.round.elapsedSeconds >= expiry) {
-    state.round.defense[landId] = 0;
-    state.round.defenseExpiry[landId] = null;
-    return false;
-  }
-  return true;
+  const layers = defenseLayers(state, landId);
+  if (layers.length === 0) return false;
+
+  const now = state.round.elapsedSeconds;
+  const standing = layers.filter((layer) => layer.expiresAt === null || now < layer.expiresAt);
+  if (standing.length !== layers.length) state.round.defense[landId] = standing;
+  return standing.length > 0;
 }
 
-// The first tick in which a ward did anything starts its wave. Until then it waits - a quiet
-// land holds its ward indefinitely, which is the whole of what makes Encompassing Ward bank
-// value against where the invaders are going rather than against where they are.
-function markDefenseUsed(state, landId) {
-  if (!state.round.defenseExpiry) state.round.defenseExpiry = createDefenseExpiry();
-  if (state.round.defenseExpiry[landId] !== null && state.round.defenseExpiry[landId] !== undefined) return;
-  state.round.defenseExpiry[landId] = state.round.elapsedSeconds + WAVE_INTERVAL_SECONDS;
+// The first tick in which a layer did anything starts that layer's wave. Until then it waits -
+// a quiet land holds its Defense indefinitely, which is the whole of what makes Encompassing
+// Defense bank value against where the invaders are going rather than against where they are.
+//
+// `gross` is the attack the land is under, and the layers absorb it oldest first: only as many
+// as it takes to cover the attack are touched, so the surplus that a smaller attack never
+// needed keeps waiting with its clock unstarted. A layer already lapsing still counts toward
+// covering the attack while it stands - it is spent either way, and skipping it would start the
+// next layer's clock a wave early for nothing.
+function markDefenseUsed(state, landId, gross) {
+  const needed = Math.max(0, Number(gross) || 0);
+  if (needed <= 0) return;
+
+  const deadline = state.round.elapsedSeconds + WAVE_INTERVAL_SECONDS;
+  let drawn = 0;
+  for (const layer of defenseLayers(state, landId)) {
+    if (drawn >= needed) break;
+    if (layer.expiresAt === null) layer.expiresAt = deadline;
+    drawn += layer.amount;
+  }
 }
 
 /* ---------- Blight that can fall ----------

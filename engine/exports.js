@@ -123,6 +123,8 @@ const ENGINE_EXPORTS = {
   unitLabelByType,
   abilityName,
   abilityText,
+  abilityTierText,
+  abilityTierRows,
   landPressure,
   buildOutcomeInLand,
   pressureChipText,

@@ -170,14 +170,26 @@ track slots. The board registry mapping one to the other lives in
 
 Specified in [10-power-cards.md](./10-power-cards.md#state). Listed here so the contract does
 not have to be read in two places to know what a save may hold: a top-level `powerCards`
-(`owned`, and the stored `draw` offer), `round.defense` and `round.defenseExpiry` keyed by land
-id, `round.cards`, and `ui.cardOptions`.
+(`owned`, and the stored `draw` offer), `round.defense` keyed by land id and holding a list of
+Defense layers per land, `round.cards`, and `ui.cardOptions`.
 
 Every one of them is additive, which is the property that matters: a new field is not a schema
 change and must not trigger the wipe — see
 [Older save files keep working](#older-save-files-keep-working). `powerCards.owned` is bought
 with Presence and therefore survives ascension; everything under `round` is cleared by
 `startRound`; `ui.cardOptions` is a preference and survives with the rest of `ui.*`.
+
+Two of them have since changed shape rather than been added to, and both are translated on load
+instead of wiping the save:
+
+- `round.defense[land]` was a number, paired with a `round.defenseExpiry` map of one deadline
+  per land. It is now the list of layers described in
+  [10-power-cards.md](./10-power-cards.md#state); the old pair is folded into the one layer it
+  described and `defenseExpiry` is dropped.
+- The card id `encompassing_ward` is now `encompassing_defense`. Renamed ids are rewritten
+  across the whole save before any registry normalizes it (`RENAMED_ABILITY_IDS` in
+  `engine/save.js`), because the standing rule for an id the catalogue does not carry — drop it
+  — would take a purchase away from a player who made it.
 
 ## Fields the tutorial adds
 

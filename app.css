@@ -1270,8 +1270,146 @@ button.reset {
   color: var(--ink-1);
 }
 
-/* The upgrade price sits on the bottom row, so it needs no top margin of its own. */
-.ability-foot .ability-unlock { margin: 0; }
+/* The tier chip is the handle for the ladder beneath it, so it is a button wearing the chip's
+   own styling: same class, same size, same place in the foot, with a caret in front and the
+   button chrome stripped off. Drawn as a fold rather than as a control - no fill and no border
+   - because the foot beside it already carries a real price bar, and two filled buttons on one
+   row would read as two things to buy. */
+.ability-tier.tier-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  /* No padding of its own: the chip it replaced was a bare span, and the row has no width to
+     spare next to a price that must stay on one line. The caret is the only thing it adds. */
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-family: inherit;
+  /* The label is uppercase and short, but the foot is the narrowest row on the card. It is the
+     item that shrinks when something has to, so it wraps rather than pushing the price. */
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* A zero-height triangle in a flex row will be squashed to nothing before the text is. */
+.ability-tier.tier-fold .upgrade-fold-caret { flex: none; }
+
+.ability-tier.tier-fold:hover { color: var(--ink-0); }
+.ability-tier.tier-fold:focus-visible { outline: 2px solid #8ed3e6; outline-offset: 1px; }
+.tier-fold[aria-expanded="true"] .upgrade-fold-caret { transform: rotate(90deg); }
+
+/* The ladder itself: one row per tier, the whole thing across the foot of the card.
+   Deliberately quieter than the card above it - it is reference, not a control - so it sits on
+   its own recessed panel rather than borrowing the card's face. */
+.tier-list {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0 0.45rem 0.45rem;
+  padding: 0.4rem 0.45rem 0.45rem;
+  border-radius: 6px;
+  background: rgba(6, 22, 30, 0.5);
+}
+
+/* The card takes the cast everywhere the foot does not claim it, and .is-castable puts a
+   pointer on the whole tile. The list is reading matter and its clicks go nowhere, so it says
+   so rather than inviting one. */
+.ability.is-tiered .tier-list { cursor: default; }
+
+/* `display: grid` above outranks the browser's own rule for [hidden] - the same trap the
+   legend body and the shop's sold-out half both fell into. */
+.tier-list[hidden] { display: none; }
+
+.tier-list-label {
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgba(212, 207, 190, 0.55);
+}
+
+.tier-rows {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tier-row {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.3rem 0.4rem;
+  border-left: 2px solid transparent;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.tier-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.tier-row-name {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-1);
+}
+
+.tier-row-mark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 0.6rem;
+  font-weight: 700;
+}
+
+.tier-row-clock { color: rgba(212, 207, 190, 0.6); font-variant-numeric: tabular-nums; }
+.tier-row-tag { color: rgba(212, 207, 190, 0.6); }
+
+.tier-row-text {
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: var(--ink-1);
+}
+
+/* Three states, and the difference between them has to survive being read at a glance from the
+   corner of the eye: the tier in the slot is lit and marked down the side, the ones behind it
+   are faded to the record they are, and the ones ahead sit at full legibility with their price
+   picked out - they are what the list is being opened to decide about. */
+.tier-row.is-held {
+  border-left-color: var(--accent-energy);
+  background: rgba(242, 196, 90, 0.1);
+}
+
+.tier-row.is-held .tier-row-name,
+.tier-row.is-held .tier-row-text { color: var(--ink-0); }
+.tier-row.is-held .tier-row-tag { color: var(--accent-energy); }
+
+.tier-row.is-spent { opacity: 0.55; }
+
+/* Only the rung actually for sale is picked out. The tiers past it say "Later" and carry no
+   price - the ladder is climbed one rung at a time - so lighting them the same way would
+   promise a purchase that is not on offer. */
+.tier-row.has-price .tier-row-tag { color: var(--accent-energy); }
+
+/* The upgrade price sits on the bottom row, so it needs no top margin of its own.
+
+   It never wraps. "Tier 3: 150 Energy" broken over two lines takes the foot to twice its
+   height, which shoves every card below it down the rail - a price is one short phrase and
+   reads as one line or not at all. It refuses to shrink for the same reason; the fold chip
+   beside it is the shorter label and is the one that gives. */
+.ability-foot .ability-unlock {
+  margin: 0;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 
 /* The auto-cast switch: the one control on a card that is otherwise all state and price, so
    it is drawn quiet - footnote weight, the card's own ink, no fill and no border of its own.
@@ -2593,7 +2731,7 @@ button.reset {
 
 .chip-wave.is-quiet .chip-wave-text { color: var(--ink-1); }
 
-/* The two head badges: the ward standing over this land, and the Blight already lying in it.
+/* The two head badges: the Defense standing over this land, and the Blight already lying in it.
    One shape for both, so the eye learns "glyph plus number in a pill" once and then only has
    to read the colour. Both carry their own dark backing, by the rule that governs every line
    on a chip - see the note above .chip-row.
@@ -2667,9 +2805,9 @@ button.reset {
   filter: none;
 }
 
-/* The ward, and the first time Defense has been drawn on the board at all. Until now a land
-   behind Defend 2 said so only in its pressure line, and only once the ward covered the attack
-   outright - a partial ward, which is most of them, was invisible on the chip that the player
+/* The Defense badge, and the first time Defense has been drawn on the board at all. Until now a land
+   behind Defend 2 said so only in its pressure line, and only once the Defense covered the attack
+   outright - a partial cover, which is most of them, was invisible on the chip that the player
    picks their next target from.
 
    Teal, on the same rule that keeps the strike bar out of pressure red (see .chip-strike): red
@@ -2819,7 +2957,7 @@ button.reset {
 .detail-row:last-child { border-bottom: 0; }
 
 /* A flex row beats the browser's own rule for [hidden], so the one row that hides itself -
-   the ward, present only while there is a ward to report - was printing "Defense here: 0" on
+   the Defense badge, present only while there is Defense to report - was printing "Defense here: 0" on
    every land on the board instead. */
 .detail-row[hidden] { display: none; }
 
@@ -2915,7 +3053,7 @@ button.reset {
 .legend-head:hover { color: var(--ink-0); }
 .legend-head:focus-visible { outline: 2px solid #8ed3e6; outline-offset: -2px; }
 
-/* Same trap the ward row fell into: `display: grid` on .detail-body outranks the browser's own
+/* Same trap the Defense row fell into: `display: grid` on .detail-body outranks the browser's own
    rule for [hidden], so the folded legend would stay on screen without this. */
 .detail-body[hidden] { display: none; }
 

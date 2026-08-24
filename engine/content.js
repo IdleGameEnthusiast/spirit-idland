@@ -336,13 +336,13 @@ const POWER_CARDS = {
     ]
   },
   // An early-board card the player cannot own before wave 25, and that is known rather than
-  // overlooked: unused wards accumulate on quiet lands, so it banks value against the spread
+  // overlooked: unused Defense accumulates on quiet lands, so it banks value against the spread
   // of the invaders rather than against the current wave - and it is exactly the card the
   // Energy re-draw exists to throw back at wave 65.
-  encompassing_ward: {
-    id: "encompassing_ward",
+  encompassing_defense: {
+    id: "encompassing_defense",
     cooldownSeconds: 20 * TIME_SCALE,
-    // Worth 3.4 - island-wide and needs no target, and unused wards bank on quiet lands - which
+    // Worth 3.4 - island-wide and needs no target, and unused Defense banks on quiet lands - which
     // on a 20-beat clock still anchors under the short cards. Thirteen rungs, growth 1.3 by the
     // length rule: 17/22/29/37/49/63/82/107/139/180/234/305/396, 20 -> 7 beats, 1660.
     focusBaseCost: 17,

@@ -245,7 +245,7 @@ changes with it.
 
 ## Defense
 
-The first mechanic a card brings that the fight did not have. **A ward laid on a land**: it
+The first mechanic a card brings that the fight did not have. **Defense laid on a land**: it
 waits, unspent, for as long as it takes, cancels invader attack when the attack arrives, and is
 gone one wave later.
 
@@ -267,46 +267,60 @@ concentrated rate [02](./02-core-loop.md#the-fight) replaced with a flat one bef
 feature was written — it measured as the opposite of what it read as, and the cap never bound.
 Defense inherits whichever rate is live rather than reintroducing the old one.
 
-Five properties, each deliberate:
+Six properties, each deliberate. The last one is the shape the other five hang off, so it is
+worth reading first: **each cast is its own layer**, `round.defense[land]` is the list of them
+oldest first, and an attack draws on the oldest layers only as far as it takes to cover `gross`.
+Every reading that asks what a land is carrying sums them.
 
 - **Total denial is measured against Defense alone**, not against Defense plus the Dahan's own
   cancellation. Otherwise one point of Defense would flip a Dahan-held land from seeping to
   immune, and the number printed on the card would stop meaning anything. Defend 6 covers a
   6-attack land whatever else stands in it.
 - **Total denial ignores `BLIGHT_FLOOR_FRACTION`.** A held land seeps a quarter of its gross and
-  no stack of Dahan can ever stop that ([02](./02-core-loop.md#blight-rises)); a ward can. The
-  acceptance rule that no land is ever permanently safe survives intact, because a ward is spent
-  after one wave — safety is now purchasable by the wave and still never by the round.
+  no stack of Dahan can ever stop that ([02](./02-core-loop.md#blight-rises)); Defense can. The
+  acceptance rule that no land is ever permanently safe survives intact, because each layer is
+  spent after one wave — safety is now purchasable by the wave and still never by the round.
 - **Below the threshold it is a plain reduction.** 6 attack against Defend 2 is read as a
   4-attack land in every formula: `max(4 - dahanDefence, 1)` for Blight, and 4 rather than 6
   concentrated on the Dahan. So Defense protects Dahan, which their own defence does not — the
   price of that is that it runs out.
-- **It expires one full wave interval after it first does anything**, not at the next wave
+- **A layer expires one full wave interval after it first does anything**, not at the next wave
   boundary. Boundary consumption made the *cast time against the visible wave clock* decide
-  whether a ward was worth twenty seconds or one, which is a trap a HUD countdown teaches good
+  whether a cast was worth twenty seconds or one, which is a trap a HUD countdown teaches good
   players to exploit and never teaches new ones at all. A duration started on first use gives
   every cast the same value.
-- **Any use spends the whole pool.** Defend 6 that cancelled 2 is gone with the 4 unused. That
-  is what stops a ward from being a stat, and it is why stockpiling needs no cap: casting
-  Encompassing Ward eight times on a quiet land does bank Defend 16 there, but it pays out
-  exactly once.
+- **Any use spends the whole layer.** Defend 6 that cancelled 2 is gone with the 4 unused. That
+  is what stops Defense from being a stat.
+- **Each cast is its own layer, with its own clock, and the attack draws on the oldest first.**
+  The first draft of this document had one pool and one deadline per land, and it was a bug: a
+  cast landing on a land that was already lapsing died on the older cast's deadline. An Explorer
+  under Defend 2, then Defend 6 from a card on top of it, and one wave later all 8 vanished for
+  a Defend 2 the player had spent. Only the 2 should go.
+
+  It is also what makes stockpiling worth doing and still needs no cap. Eight casts of
+  *Encompassing Defense* on a quiet land bank Defend 16 there, and a land under 6 attack spends
+  three of those layers on the wave it meets, three on the next and two on the one after —
+  paying out over as many waves as it takes the attack to eat through the bank, rather than all
+  sixteen at once. What no attack ever needed keeps waiting with its clock unstarted.
 
 Everything else about it:
 
 ```txt
-scope           per land. `round.defense[land]`, cleared by startRound
-stacking        additive, no cap
-quiet land      no invaders means no use, so a ward waits indefinitely
-pushed away     the ward stays; it is on the land, not on the fight
+scope           per land. `round.defense[land]`, a list of layers, cleared by startRound
+layer           `{ amount, expiresAt }`; expiresAt null until that layer first absorbs
+stacking        additive, no cap. A cast appends a layer, it never merges into one
+drawn on        oldest layer first, as far as it takes to cover gross, and no further
+quiet land      no invaders means no use, so Defense waits indefinitely
+pushed away     the Defense stays; it is on the land, not on the fight
 Dahan strike    unaffected. Defense cancels what invaders deal, not what Dahan deal
-Build/Discover  unaffected. A ward stops damage, never reinforcement
+Build/Discover  unaffected. Defense stops damage, never reinforcement
 ```
 
 **Push destinations** now read Defense. The open-ground ranking in
 [04](./04-economy-formulas.md#pushing) becomes: a land holding **Dahan and Defense**, then
-Dahan, then Defense, then coastal, then the lowest land id. Shoving a unit onto a warded land is
+Dahan, then Defense, then coastal, then the lowest land id. Shoving a unit onto a defended land is
 strictly good for the player, so the water should prefer it — and it stays behind the Dahan
-preference, because Dahan kill what arrives and a ward only absorbs it.
+preference, because Dahan kill what arrives and Defense only absorbs it.
 
 ## Removing Blight
 
@@ -337,7 +351,7 @@ Wash 30.
 | `song_of_sanctity` | Song of Sanctity | 10 | see below | destroy, push-all, removal |
 | `uncanny_melting` | Uncanny Melting | 12 | see below | Fear per invader |
 | `natures_resilience` | Nature's Resilience | 12 | any land | **Defense** |
-| `encompassing_ward` | Encompassing Ward | 20 | no | Defense, all lands |
+| `encompassing_defense` | Encompassing Defense | 20 | no | Defense, all lands |
 | `accelerated_rot` | Accelerated Rot | 30 | land with invaders or Blight | — |
 | `tsunami` | Tsunami | 50 | coastal land with invaders | Dahan destruction, multi-land |
 
@@ -458,10 +472,10 @@ effects: [
 
 Defend 6 covers one Explorer, one Town and one City together — the worked example
 [02](./02-core-loop.md#blight-rises) uses for a saturated land. Against a 10-beat wave a 12-beat
-cooldown is roughly one fully warded land per wave, which is strong and bounded: it is one land,
+cooldown is roughly one fully defended land per wave, which is strong and bounded: it is one land,
 and it costs a whole hand slot.
 
-#### `encompassing_ward` — Encompassing Ward
+#### `encompassing_defense` — Encompassing Defense
 
 > *Defend 2 in each land.*
 
@@ -475,10 +489,12 @@ Its value runs backwards to the drip that delivers it, and this is known rather 
 Defend 2 fully denies a land holding two Explorers or one Town — most of the board early — but
 against a 6-attack land it shaves a third of one wave and then vanishes from all eight lands at
 once. So it is an early-board card the player cannot own before wave 25. Two things soften that:
-unused wards on quiet lands accumulate, so it banks value against the invaders' spread rather
-than against the current wave; and it is exactly the card the Energy re-draw exists to throw
-back at wave 65. If playtest says that is not enough, the lever is spending the pool
-proportionally rather than whole — not a cap, and not a bigger number.
+unused Defense on quiet lands accumulates, and because each cast is its own layer it accumulates
+*usefully* — a repeat cast on a land the last one is still covering is banked rather than burnt,
+so the card earns against the invaders' spread rather than against the current wave. And it is
+exactly the card the Energy re-draw exists to throw back at wave 65. If playtest says that is
+not enough, the lever is spending a layer proportionally rather than whole — not a cap, and not
+a bigger number.
 
 #### `accelerated_rot` — Accelerated Rot
 
@@ -544,7 +560,7 @@ not the published German card names — replace them if the official ones are to
 | `song_of_sanctity` | Song of Sanctity | Lied der Unverletzlichkeit |
 | `uncanny_melting` | Uncanny Melting | Unheimliches Schmelzen |
 | `natures_resilience` | Nature's Resilience | Widerstandskraft der Natur |
-| `encompassing_ward` | Encompassing Ward | Umfassender Schutzwall |
+| `encompassing_defense` | Encompassing Defense | Umfassende Verteidigung |
 | `accelerated_rot` | Accelerated Rot | Beschleunigte Fäulnis |
 | `tsunami` | Tsunami | Tsunami |
 
@@ -624,10 +640,13 @@ All additive, so the save migration stays a no-op — see
 
 - `powerCards.owned` is permanent and **survives ascension**, listed under *kept* beside
   `presenceUpgrades.purchased`. `powerCards.draw` is cleared when a draw is taken.
-- Everything under `round` is cleared by `startRound`, cards and wards alike.
-- `round.defenseExpiry[land]` holds the `round.elapsedSeconds` at which the ward lapses, or
-  `null` while it is still unused. Storing the deadline rather than a countdown means the
-  speed dial and the wave gate need no special case: both already move `elapsedSeconds`.
+- Everything under `round` is cleared by `startRound`, cards and Defense alike.
+- `round.defense[land]` is a **list of layers**, oldest first, one per cast:
+  `{ amount, expiresAt }`. `expiresAt` holds the `round.elapsedSeconds` at which that layer
+  lapses, or `null` while it is still unused. Storing the deadline rather than a countdown means
+  the speed dial and the wave gate need no special case: both already move `elapsedSeconds`.
+  A save written against the earlier shape — a number per land plus a `round.defenseExpiry` map
+  — is folded into the single layer it described, and `defenseExpiry` is then dropped.
 - `ui.cardOptions` is a preference and survives ascension with the rest of `ui.*`.
 - Normalization drops unknown card ids, collapses duplicates in `owned` and `handIds`, clamps
   `nextDrawWave` to at least 1, and drops a `handIds` entry naming a card not in `owned`.
@@ -660,7 +679,7 @@ All additive, so the save migration stays a no-op — see
   ability's.
 - Defense at or above a land's gross damage stops that land's Blight and Dahan losses entirely;
   below it, the land resolves as though its gross were reduced by that much.
-- A ward lapses exactly one wave interval after the first tick in which it did anything, and
+- A Defense layer lapses exactly one wave interval after the first tick in which it did anything, and
   never before it has done anything.
 - `round.blight` falls by exactly the amount removed, `round.blightByLand` falls with it, and
   the round still ends in the tick the threshold is reached.

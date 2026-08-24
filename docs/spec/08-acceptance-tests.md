@@ -289,6 +289,17 @@ The kill-first rule, shared by every ability and by the Dahan strike.
     cities it clears everything but the cities and leaves both of those at 1 health.
 30. Buying a tier spends its Energy, swaps the ability wholesale, and hands it back **ready**.
 31. The ladder is 40 then 150, and refuses past the top.
+31a. `abilityTierRows` lists all three tiers in ladder order, one-based the way the card counts
+    them, marking the tier in the slot `held`, the ones behind it `spent`, and the ones above it
+    `ahead`. This is what the card's tier chip folds out — see
+    [06-ui-contract.md](./06-ui-contract.md#the-tier-list).
+31b. Exactly one row carries a price — the rung directly ahead — and it is the same figure
+    `abilityUpgradeCost` charges. A ladder is climbed one rung at a time, so a total for tier 3
+    from tier 1 would be a price the game never charges.
+31c. A tier read ahead of time says what it says once bought: the row for tier 2 read at tier 1
+    matches `abilityText` and the clock exactly once tier 2 is standing in the slot. Both come
+    out of `ABILITIES`, so a retune moves them together or moves neither.
+31d. An ability with no `tiers` array lists nothing rather than listing itself once.
 32. Once `auto_innate` is bought, the Innate casts itself on cooldown at whichever tier is
     currently owned - tiering up never needs a second purchase - picking its own land from
     that tier's priority list. A tick where no priority is satisfied spends nothing and leaves
@@ -607,7 +618,7 @@ for the formulas these checks hold.
    **The seven cards.** Each walked the same way against the table in
    [04-economy-formulas.md](../spec/04-economy-formulas.md#the-seven-card-ladders), from its own
    cooldown down to a third of it: `pull_beneath` and `song_of_sanctity` six rungs from 10 beats
-   to 4, `uncanny_melting` and `natures_resilience` eight from 12 to 4, `encompassing_ward`
+   to 4, `uncanny_melting` and `natures_resilience` eight from 12 to 4, `encompassing_defense`
    thirteen from 20 to 7, `accelerated_rot` twenty from 30 to 10, `tsunami` thirty-three from 50
    to 17. Every card anchor lands in the 16–25 band, and `tsunami` opens **below**
    `pull_beneath` — the slowest card buys the cheapest beat, the same way round the kit has it
@@ -694,9 +705,11 @@ careless implementation passes by accident:
 
 1. **The offer is state.** Roll an offer, save, load, re-render — the same three ids. Only a paid
    re-roll changes them. A test that only reads the offer once cannot catch a render-time roll.
-2. **A ward's clock starts on use, not on cast.** Lay Defend 6 on an empty land, run several wave
-   intervals, then bring invaders in: the ward must still be there and must lapse one interval
-   after *that* moment. Assert both halves — a ward that never expires passes the first half.
+2. **A Defense layer's clock starts on use, not on cast.** Lay Defend 6 on an empty land, run several wave
+   intervals, then bring invaders in: the Defense must still be there and must lapse one interval
+   after *that* moment. Assert both halves — Defense that never expires passes the first half.
+   And a *second* cast landing on a land whose first is already lapsing must not die with it:
+   the layers carry their own clocks, and the attack draws on the oldest first.
 3. **Removal cannot rescue.** Bring `round.blight` to `threshold - 1`, let a tick take it to the
    threshold, and confirm the round has ended even though a removal was available in the same
    tick.
@@ -846,7 +859,7 @@ before the auto-cast toggle existed. The rule they enforce is in
 
 ## Current Validation Status
 
-**707 automated checks, all passing.** Coverage by file:
+**715 automated checks, all passing.** Coverage by file:
 
 | File | Covers |
 | --- | --- |
@@ -871,7 +884,7 @@ before the auto-cast toggle existed. The rule they enforce is in
 | `tests/compat.test.js` | A save from an earlier build still loads, still plays, still imports |
 | `tests/cards.test.js` | The power card pool, the drip, the offer, the hand and the cast step machine |
 | `tests/autobuy.test.js` | The auto-buy resolver and its Focus rung |
-| `tests/defense.test.js` | Wards: what they absorb and when they lapse |
+| `tests/defense.test.js` | Defense: what it absorbs, when each layer lapses, and in what order |
 | `tests/landstate.test.js` | Land state precedence (06) |
 | `tests/tutorial.test.js` | The tutorial: the clock hold and its hand-over, the step triggers and the wait, Skip and Replay, persistence (11) |
 

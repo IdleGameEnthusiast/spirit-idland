@@ -625,11 +625,11 @@ Energy) and `push_all` (the shared push rule with no count cap), plus the `else`
 case in `landPressure`, the expiry driven off `round.elapsedSeconds`, the whole-pool spend, and
 the push-destination reranking. The second risky mechanic, alone in its own step for the same
 reason T4 was.
-*Done when:* a ward denies a land completely at or above its gross, reduces it below that, waits
+*Done when:* Defense denies a land completely at or above its gross, reduces it below that, waits
 indefinitely on a quiet land, and lapses exactly one wave interval after the first tick in which
 it did anything.
 
-**T8 — `encompassing_ward`.** Adds `scope: "all"`. Needs T7 settled first.
+**T8 — `encompassing_defense`.** Adds `scope: "all"`. Needs T7 settled first.
 
 **T9 — `tsunami`.** Adds `destroy_dahan` (pays nothing; must reset `dahanProgress` when it
 empties a land), coastal-only targeting, the secondary-lands pass in ascending land id, and
@@ -641,7 +641,7 @@ every other tier, so buying it mid-round pays off next round.
 #### The trap worth naming — *avoided*
 
 Defense expiring at the **next wave boundary** rather than one interval after first use makes the
-cast time against the visible wave clock decide whether a ward is worth twenty seconds or one.
+cast time against the visible wave clock decide whether a cast is worth twenty seconds or one.
 That was the first draft and it was rejected: it is a rule a HUD countdown teaches good players to
 exploit and never teaches anyone else at all. The deadline is stored in
 `round.defenseExpiry[land]` off `elapsedSeconds` as planned, and the speed dial and the wave gate
