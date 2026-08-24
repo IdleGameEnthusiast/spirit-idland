@@ -68,6 +68,9 @@ function createInitialState() {
     // render-time roll, because without that a reload would be a free re-roll and the price
     // would be decoration.
     powerCards: createPowerCardsState(),
+    // Progress through the tutorial. Its own top-level key beside `ui` rather than inside it -
+    // see the note above createTutorialState for why it is neither a preference nor meta.
+    tutorial: createTutorialState(),
     ui: {
       language: "de",
       // Both pacing controls are preferences, not run state: they sit beside the language
@@ -254,6 +257,7 @@ function normalizeState(raw) {
     presenceUpgrades: { ...base.presenceUpgrades, ...(input.presenceUpgrades || {}) },
     ui: { ...base.ui, ...(input.ui || {}) },
     round: { ...base.round, ...(input.round || {}) },
+    tutorial: { ...base.tutorial, ...(input.tutorial || {}) },
     resources: { ...base.resources, ...(input.resources || {}) }
   };
 
@@ -431,6 +435,16 @@ function normalizeState(raw) {
   merged.meta.cycleFearSpent = hadSpent
     ? Math.max(0, Math.floor(Number(merged.meta.cycleFearSpent) || 0))
     : rebuiltCycleSpend;
+
+  /* The tutorial, normalized after `meta.bestWaveReached` above and reading it: whether a save
+   * with no tutorial key gets taught turns on whether it has ever finished a round. `input`
+   * rather than `merged` for the same reason the ledger rebuild uses it - the merge has already
+   * filled the key in from the fresh defaults, so only the raw save can say it was absent. */
+  merged.tutorial = normalizeTutorial(
+    merged.tutorial,
+    Boolean(input) && typeof input === "object" && "tutorial" in input,
+    merged
+  );
 
   // Rebuilt from the Presence registry, never merged over it - the same rule upgrades.purchased
   // and ui.autoCast follow, so a save cannot smuggle in a row the catalogue no longer has.

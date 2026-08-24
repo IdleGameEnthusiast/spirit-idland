@@ -49,6 +49,7 @@ rounds headless, and what stops a rule being implemented twice.
 | `engine/cards.js` | Power card pool, offer, hand, and the cast step machine |
 | `engine/combat.js` | Damage, defeats, Fear/Energy income, Blight, build/explore phases |
 | `engine/round.js` | Round start/end, speed dial, wave gate, the tick |
+| `engine/tutorial.js` | The step registry, the step machine, and the clock hold |
 | `engine/save.js` | Fresh games, migration, persistence, export/import |
 | `engine/exports.js` | The shim handing the engine to tests. **Last** in load order |
 | `ui.js` | Every DOM call, no rules |
@@ -86,7 +87,7 @@ same edit**. Section comments in the engine point at the doc that owns the rule.
 
 - `01-product-intent` · `02-core-loop` · `03-state-contract` · `04-economy-formulas`
 - `05-progression` · `06-ui-contract` · `07-content-registry` · `08-acceptance-tests`
-- `09-island-board` · `10-power-cards` · `11-tutorial` (design only, not built)
+- `09-island-board` · `10-power-cards` · `11-tutorial`
 
 New ideas go in the **Idea Inbox** section of `docs/tasks/implementation-microtasks.md` —
 not a new file, not a new board.

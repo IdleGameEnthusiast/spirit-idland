@@ -123,5 +123,10 @@
     endRound(state);
   }
 
+  // The fixture is for judging the game's own layout, and a coach card over the board is a
+  // different screen. It is dismissed rather than left to its triggers because this board is
+  // deep into a run and would otherwise satisfy half the first-round steps at once.
+  dismissTutorial(state);
+
   updateUI(state);
 })();

@@ -196,7 +196,16 @@ at 50x the whole ability kit fires fifty times faster than a hand can answer. It
 to a player who already owns the automations, which puts 8 Presence underneath it before its
 own 3 is asked for. See [05-progression.md](./05-progression.md#the-presence-catalogue).
 
-**The auto-cast toggles** (`ui.autoCast`, all on by default) are the fourth preference of this
+**The tutorial's clock hold** is the fourth control over the same thing, and the only one that
+is not a preference at all. A first-round tutorial step stops the clock while it is on screen,
+through this same seam and no other: `effectiveGameSpeed` answers `0`, ahead of the
+fast-forward maximum so a hurried opening cannot run out from under a step being read. It never
+adds a pause of its own and never writes `ui.gameSpeed`. It does not break the rule below that
+nothing inside a round waits for player input — the pacing controls are already the player's,
+`0x` is already legal, and the round is not being asked to wait for a *decision*: it is being
+read. See [11-tutorial.md](./11-tutorial.md#the-clock-hold).
+
+**The auto-cast toggles** (`ui.autoCast`, all on by default) are the fifth preference of this
 kind, and the same shape as the speed dial and the wave gate: they change what the player has
 to press, never what the rules are. One switch per ability automation, on the ability's own
 card, saying whether that automation still casts. Switching one off stops future casts and nothing

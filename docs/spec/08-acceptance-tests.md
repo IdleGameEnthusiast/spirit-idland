@@ -788,10 +788,40 @@ before the auto-cast toggle existed. The rule they enforce is in
 11. A clock running faster than the dial says so too: the wave tile names the fast-forward
     rather than showing a countdown nobody can read, the dial keeps its own button lit, and both
     fall back to the pause and the gate when either of those holds instead.
+12. A tutorial step holding the clock reads on the wave tile exactly as `0x` does, and the
+    coach card is what names the reason in words. The spotlight cuts a hole around the step's
+    anchor and the control inside it stays clickable.
+
+## Tutorial Checks
+
+`tests/tutorial.test.js` — the machine is pure state, so all of it runs headless.
+
+1. A fresh game's first step is `welcome`, and `tutorialHoldsClock` is **false** while the wave
+   gate already holds the opening: the tutorial must not claim credit for a stop it did not
+   cause.
+2. Advancing through the ten first-round steps in order retires each id exactly once.
+3. `tick()` credits **zero** game seconds while a holding step is on screen, at every dial
+   position, and the hold outranks a fast-forwarded opening.
+4. Releasing the hold resumes the round with the board it froze — no wave resolved, no Blight
+   gained, no fraction accrued, no cooldown ticked — and the fight picks up from exactly there.
+5. The one step whose subject is a countdown (`strike`) does **not** stop it, and is retired by
+   the strike landing rather than by a click.
+6. A step whose `when` is false is skipped and stays available: step 7 fires on the first board
+   that produces a land the Dahan hold, not on wave 1 regardless.
+7. A pinned step survives its own `when` going false underneath it — a card is never yanked
+   mid-sentence — but not the round's end: in the shop the first-round steps stand aside for
+   `round_lost`, which holds no clock.
+8. `dismissTutorial` silences the deferred beats as well as the script, and `restartTutorial`
+   clears both without starting a round.
+9. Every step id has a non-empty `title` and `body` in **both** languages, and every anchor
+   names something that is a semantic name rather than a selector.
+10. A save round-trips `tutorial` intact and resumes on the same card. A save with no
+    `tutorial` key loads to the agreed default: taught from step one if it has never finished
+    a round, the ten already retired if it has, and the deferred beats live either way.
 
 ## Current Validation Status
 
-**660 automated checks, all passing.** Coverage by file:
+**701 automated checks, all passing.** Coverage by file:
 
 | File | Covers |
 | --- | --- |
@@ -818,6 +848,7 @@ before the auto-cast toggle existed. The rule they enforce is in
 | `tests/autobuy.test.js` | The auto-buy resolver and its Focus rung |
 | `tests/defense.test.js` | Wards: what they absorb and when they lapse |
 | `tests/landstate.test.js` | Land state precedence (06) |
+| `tests/tutorial.test.js` | The tutorial: the clock hold, the step triggers, Skip and Replay, persistence (11) |
 
 `tests/compat.test.js` is the only suite that reads a fixture rather than building its state
 from the engine. `tests/fixtures/` holds that one file; it is not scanned by either runner, so
@@ -849,6 +880,13 @@ Not automated, and verified by hand instead:
   rather than by computed style — a headless run advances no frame clock, so a transitioned
   property read after a click still reports the value it is transitioning *from*, and both
   colour and knob position on this switch are transitioned.
+- The tutorial's coach card and spotlight, for the same reason. Driven in a headless browser
+  over a temporary probe page that seeded a fought-over board and pinned a chosen step: the
+  spotlight cutting a hole around a land, a HUD tile, the ability bar and the shop panel in
+  turn; the card placing itself below, above or beside its anchor without landing on it; the
+  wave tile reading `Pause` under a holding step and the card carrying the reason in words; and
+  a step that waits for a cast showing its waiting mark in place of a Next button. The engine
+  half of all of that is asserted in `tests/tutorial.test.js`.
 - The Dahan strike bar on the chip, for the same reason. Driven in headless Edge over `?vis`:
   the bar present exactly on the lands holding Dahan **and** invaders and absent on both
   one-sided cases, the per-frame patch writing the fixture's fraction, and the axe-plus-track

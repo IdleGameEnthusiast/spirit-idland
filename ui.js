@@ -82,9 +82,31 @@ const dom = {
   abilityBar: document.getElementById("abilityBar"),
 
   mapTitle: document.getElementById("mapTitle"),
+  boardFrame: document.getElementById("boardFrame"),
   islandSvg: document.getElementById("islandSvg"),
   landChips: document.getElementById("landChips"),
   landDetail: document.getElementById("landDetail"),
+
+  // The tutorial's own layer, and the five nodes its steps point at. The tiles and panels
+  // below are listed here rather than looked up by selector at the point of use, so the map
+  // from a step's semantic anchor name to an element is one table in one place - see
+  // TUTORIAL_ANCHORS.
+  blightTile: document.getElementById("blightTile"),
+  waveTile: document.getElementById("waveTile"),
+  dahanTile: document.getElementById("dahanTile"),
+  trackPanel: document.getElementById("trackPanel"),
+  abilitiesPanel: document.getElementById("abilitiesPanel"),
+  tutorialLayer: document.getElementById("tutorialLayer"),
+  tutorialSpotlight: document.getElementById("tutorialSpotlight"),
+  tutorialCard: document.getElementById("tutorialCard"),
+  tutorialStepCount: document.getElementById("tutorialStepCount"),
+  tutorialTitle: document.getElementById("tutorialTitle"),
+  tutorialBody: document.getElementById("tutorialBody"),
+  tutorialHeldHint: document.getElementById("tutorialHeldHint"),
+  tutorialNextBtn: document.getElementById("tutorialNextBtn"),
+  tutorialWaiting: document.getElementById("tutorialWaiting"),
+  tutorialSkipBtn: document.getElementById("tutorialSkipBtn"),
+  tutorialReplayBtn: document.getElementById("tutorialReplayBtn"),
 
   shopPanel: document.getElementById("shopPanel"),
   shopTitle: document.getElementById("shopTitle"),
@@ -137,6 +159,9 @@ const renderCache = {
   // saying its piece; see patchCardReveal for why it waits.
   cardRevealAt: null,
   cardScrollId: null,
+  // The step whose card is currently in the layer. The card's entrance plays once per step,
+  // so the markup is written when this changes and left alone on every frame in between.
+  tutorialStep: null,
   // The legend's own memory, kept apart from `map`. The land panel is rebuilt whenever
   // anything on the board moves, which is many times a second; the legend is prose the player
   // is in the middle of reading, and its figures move about once a round. Nulled on the way
@@ -2228,7 +2253,10 @@ function patchHud(state) {
   // (see effectiveGameSpeed), and the HUD must not claim motion the tick is not producing.
   const running = state.round.status === "running";
   const held = waveGateHeld(state);
-  const stopped = gameSpeed(state) <= 0;
+  // Through the effective speed rather than the dial, so the tutorial's hold gets exactly the
+  // treatment 0x gets: a stopped clock, said so, and no countdown claimed. The card on screen
+  // is what names the reason - 06-ui-contract.md requires one, and "Paused" alone is not it.
+  const stopped = effectiveGameSpeed(state) <= 0;
   const hurrying = running && !stopped && fastForwardActive(state);
   dom.waveValue.textContent = !running
     ? "-"
@@ -2623,6 +2651,8 @@ function applyStaticLanguage(state) {
   dom.exportSaveBtn.textContent = t.exportSaveBtn;
   dom.importSaveBtn.textContent = t.importSaveBtn;
   dom.wipeSaveBtn.textContent = t.wipeSaveBtn;
+  dom.tutorialReplayBtn.textContent = t.tutorialReplay;
+  dom.tutorialReplayBtn.title = t.tutorialReplayTitle;
   dom.autosaveHint.textContent = t.autosaveHint;
 
   dom.redeemLabel.textContent = t.redeemLabel;
@@ -2637,6 +2667,194 @@ function applyStaticLanguage(state) {
   dom.playtestFearBtn.title = template(t.playtestFearTitle, { amount: PLAYTEST_GRANT });
   // Only the tally's explanation is static; its numbers are patched every frame.
   dom.playtestFearTally.title = t.playtestTallyTitle;
+}
+
+/* ------------------------------------------------------------------ *
+ * The tutorial                                                         *
+ * ------------------------------------------------------------------ *
+ *
+ * Spec: docs/spec/11-tutorial.md. The engine decides which step is on
+ * screen, what it says, and what it points at; everything here is the
+ * other half of that split - where on the page the thing it points at
+ * happens to be.
+ * ------------------------------------------------------------------ */
+
+/* The map from a step's semantic anchor name to an element, and the whole of it.
+ *
+ * A step names `blightTile` or `abilityBar`; nothing in engine/ knows there is a DOM, let
+ * alone what its ids are. Land anchors are not in the table because a land is not a fixed
+ * node - it is one of eight, named by id - and that lookup is in tutorialAnchorRect below. */
+const TUTORIAL_ANCHORS = {
+  island: () => dom.boardFrame,
+  landDetail: () => dom.landDetail,
+  waveTile: () => dom.waveTile,
+  blightTile: () => dom.blightTile,
+  dahanTile: () => dom.dahanTile,
+  trackPanel: () => dom.trackPanel,
+  abilitiesPanel: () => dom.abilitiesPanel,
+  abilityBar: () => dom.abilityBar,
+  shopPanel: () => dom.shopPanel,
+  ascensionPanel: () => dom.ascensionPanel
+};
+
+const TUTORIAL_SPOTLIGHT_PAD = 8;
+const TUTORIAL_CARD_GAP = 14;
+
+/* Where on the viewport the step is pointing, padded, or null when the anchor is not on the
+ * page right now - a panel that is still `hidden`, or a land whose group has not been drawn.
+ * A null rect is not an error: the card simply centres itself and the spotlight comes off,
+ * which is the right answer for a step whose subject is off screen. */
+function tutorialAnchorRect(anchor) {
+  if (!anchor) return null;
+
+  let node = null;
+  if (anchor.kind === "land") {
+    node = dom.islandSvg.querySelector(`[data-land="${anchor.id}"]`);
+  } else {
+    const lookup = TUTORIAL_ANCHORS[anchor.id];
+    node = lookup ? lookup() : null;
+  }
+  if (!node || node.hidden) return null;
+
+  const rect = node.getBoundingClientRect();
+  if (rect.width <= 0 && rect.height <= 0) return null;
+
+  // Clamped into the viewport, because two of the anchors are panels taller than the screen -
+  // the ability bar and the shop. Unclamped, the ring around the hole would run off both
+  // edges and the cutout would stop reading as a cutout at all.
+  const pad = TUTORIAL_SPOTLIGHT_PAD;
+  const top = Math.max(pad, rect.top - pad);
+  const left = Math.max(pad, rect.left - pad);
+  const bottom = Math.min(window.innerHeight - pad, rect.bottom + pad);
+  const right = Math.min(window.innerWidth - pad, rect.right + pad);
+  if (bottom <= top || right <= left) return null;
+
+  return { top, left, width: right - left, height: bottom - top };
+}
+
+/* Below the spotlight, above it, or beside it - whichever leaves the card clear of the thing
+ * it is pointing at. Centred when there is no spotlight at all, and clamped into the viewport
+ * in every case, because a card half off the edge is a card with a Skip button nobody can
+ * reach.
+ *
+ * Beside is not a nicety, and it is tried first for a tall anchor rather than last: the
+ * ability bar and the shop are both taller than half the screen, and for the two steps that
+ * point at them every vertical placement puts the card on top of the panel it is asking the
+ * player to look at.
+ */
+function placeTutorialCard(rect) {
+  const card = dom.tutorialCard;
+  const width = card.offsetWidth;
+  const height = card.offsetHeight;
+  const margin = 12;
+  const maxTop = Math.max(margin, window.innerHeight - height - margin);
+  const maxLeft = Math.max(margin, window.innerWidth - width - margin);
+  const fit = (value, max) => Math.max(margin, Math.min(value, max));
+
+  const place = (top, left) => {
+    card.style.top = `${fit(top, maxTop)}px`;
+    card.style.left = `${fit(left, maxLeft)}px`;
+  };
+
+  if (!rect) {
+    place((window.innerHeight - height) / 2, (window.innerWidth - width) / 2);
+    return;
+  }
+
+  const below = rect.top + rect.height + TUTORIAL_CARD_GAP;
+  const above = rect.top - TUTORIAL_CARD_GAP - height;
+  const leftOf = rect.left - TUTORIAL_CARD_GAP - width;
+  const rightOf = rect.left + rect.width + TUTORIAL_CARD_GAP;
+  // Centred on the anchor rather than on the screen, so a card beside a tall panel stays
+  // level with the part of it the spotlight is lighting.
+  const middle = rect.top + rect.height / 2 - height / 2;
+  const centred = rect.left + rect.width / 2 - width / 2;
+
+  const fitsBelow = below + height + margin <= window.innerHeight;
+  const fitsAbove = above >= margin;
+  const fitsLeft = leftOf >= margin;
+  const fitsRight = rightOf + width + margin <= window.innerWidth;
+  const beside = () => place(middle, fitsLeft ? leftOf : rightOf);
+  const tall = rect.height > window.innerHeight * 0.5;
+
+  if (tall && (fitsLeft || fitsRight)) beside();
+  else if (fitsBelow) place(below, centred);
+  else if (fitsAbove) place(above, centred);
+  else if (fitsLeft || fitsRight) beside();
+  else place(middle, centred);
+}
+
+// The words, written once per step. Separate from the placement below because the placement
+// runs every frame and this must not: rewriting the markup would restart the entrance
+// animation ten times a second and reset a focus ring under the player's finger.
+function renderTutorialCard(state, card) {
+  const t = locale(state);
+
+  dom.tutorialStepCount.textContent = card.stepNumber
+    ? template(t.tutorialStepCount, { index: card.stepNumber, total: card.stepTotal })
+    : "";
+  dom.tutorialStepCount.hidden = !card.stepNumber;
+  dom.tutorialTitle.textContent = card.title;
+  dom.tutorialBody.textContent = card.body;
+
+  // Only where the tutorial is actually the reason time has stopped. On steps 1 to 3 the wave
+  // gate is holding and the tutorial must not claim the credit.
+  dom.tutorialHeldHint.textContent = card.holdsClock ? t.tutorialHeldHint : "";
+  dom.tutorialHeldHint.hidden = !card.holdsClock;
+
+  dom.tutorialNextBtn.textContent = t.tutorialNext;
+  dom.tutorialNextBtn.hidden = !card.advancesOnClick;
+  dom.tutorialWaiting.textContent = t.tutorialWaiting;
+  dom.tutorialWaiting.hidden = card.advancesOnClick;
+  dom.tutorialSkipBtn.textContent = t.tutorialSkip;
+
+  // Restarted by hand, because the class is already on the node from the step before.
+  dom.tutorialCard.classList.remove("is-entering");
+  void dom.tutorialCard.offsetWidth;
+  dom.tutorialCard.classList.add("is-entering");
+}
+
+/* Whether the spotlight is allowed to slide to its next position.
+ *
+ * It must not on the first frame it is drawn on: with nothing to slide from it would travel in
+ * from the corner of the page, which reads as the layer having come loose rather than as the
+ * eye being led anywhere. So the transition is switched on one frame after the layer appears
+ * and stays on for as long as it is up. */
+let tutorialLayerWasHidden = true;
+
+function patchTutorial(state) {
+  const card = tutorialCard(state);
+
+  if (!card) {
+    dom.tutorialLayer.hidden = true;
+    renderCache.tutorialStep = null;
+    tutorialLayerWasHidden = true;
+    return;
+  }
+
+  const justAppeared = tutorialLayerWasHidden;
+  tutorialLayerWasHidden = false;
+  dom.tutorialSpotlight.classList.toggle("is-settled", !justAppeared);
+  dom.tutorialLayer.hidden = false;
+  // Keyed on the language too: a step already on screen when the toggle is pressed has to be
+  // rewritten, and its id has not moved.
+  const signature = `${card.id}|${currentLang(state)}|${card.advancesOnClick}|${card.holdsClock}`;
+  if (renderCache.tutorialStep !== signature) {
+    renderTutorialCard(state, card);
+    renderCache.tutorialStep = signature;
+  }
+
+  // Every frame, and cheap: two rect reads and four style writes. The board moves under a
+  // step that is pointing at a land, and the rail scrolls under one pointing at a panel.
+  const rect = tutorialAnchorRect(card.anchor);
+  dom.tutorialSpotlight.hidden = !rect;
+  if (rect) {
+    dom.tutorialSpotlight.style.top = `${rect.top}px`;
+    dom.tutorialSpotlight.style.left = `${rect.left}px`;
+    dom.tutorialSpotlight.style.width = `${rect.width}px`;
+    dom.tutorialSpotlight.style.height = `${rect.height}px`;
+  }
+  placeTutorialCard(rect);
 }
 
 /* ------------------------------------------------------------------ *
@@ -2767,6 +2985,10 @@ function updateUI(state) {
     renderLog(state);
     renderCache.log = nextLogSig;
   }
+
+  // Last, and it has to be: the spotlight is measured off elements every renderer above may
+  // have just created, hidden, or moved.
+  patchTutorial(state);
 }
 
 /* ------------------------------------------------------------------ *
@@ -3379,6 +3601,40 @@ dom.wipeSaveBtn.addEventListener("click", () => {
   addLog(state, locale(state).saveWiped);
   updateUI(state);
 });
+
+/* ---------- The tutorial's three controls ----------
+ *
+ * Next and Skip are on the card; Replay is in the footer with the save controls. All three do
+ * nothing but call the engine and redraw - which step is on screen, and whether there is one,
+ * is never decided here. */
+
+dom.tutorialNextBtn.addEventListener("click", () => {
+  advanceTutorial(state);
+  updateUI(state);
+  persist();
+});
+
+dom.tutorialSkipBtn.addEventListener("click", () => {
+  dismissTutorial(state);
+  updateUI(state);
+  persist();
+});
+
+dom.tutorialReplayBtn.addEventListener("click", () => {
+  restartTutorial(state);
+  updateUI(state);
+  persist();
+});
+
+/* The spotlight is measured in viewport coordinates, so anything that moves the page under it
+ * has to move it too. The tick redraws ten times a second and would catch up on its own, but
+ * a spotlight lagging a scroll by a tenth of a second reads as the page having come loose -
+ * and at 0x, which is where most of the tutorial runs, there is no tick to catch up with.
+ *
+ * Passive, and on the capture phase for scroll: the rail and the page scroll separately, and
+ * a listener on `window` alone would miss the inner one. */
+window.addEventListener("resize", () => updateUI(state));
+window.addEventListener("scroll", () => updateUI(state), { passive: true, capture: true });
 
 /* ------------------------------------------------------------------ *
  * The clock                                                            *

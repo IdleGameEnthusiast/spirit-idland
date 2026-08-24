@@ -138,7 +138,7 @@
   <main class="layout">
     <section class="panel board">
       <h2 id="mapTitle">Die Insel</h2>
-      <div class="board-frame">
+      <div id="boardFrame" class="board-frame">
         <svg id="islandSvg" viewBox="0 0 760 500" role="group" aria-label="Inselkarte"></svg>
         <div id="landChips" class="board-overlay"></div>
 
@@ -160,12 +160,12 @@
              two halves of one thought. The strip takes no pointer events, so the lands
              underneath it stay clickable. -->
         <div class="board-hud">
-          <div class="board-hud-tile hud-blight">
+          <div id="blightTile" class="board-hud-tile hud-blight">
             <h3 id="blightLabel">Ödnis</h3>
             <p id="blightValue" class="value">0 / 10</p>
             <div class="meter"><span id="blightFill" class="meter-fill"></span></div>
           </div>
-          <div class="board-hud-tile hud-wave">
+          <div id="waveTile" class="board-hud-tile hud-wave">
             <h3 id="waveLabel">Naechste Welle</h3>
             <p id="waveValue" class="value">20s</p>
             <div class="meter"><span id="waveFill" class="meter-fill"></span></div>
@@ -192,7 +192,7 @@
               <button type="button" id="startNextWaveBtn" class="hud-btn is-call">Welle starten</button>
             </div>
           </div>
-          <div class="board-hud-tile hud-dahan">
+          <div id="dahanTile" class="board-hud-tile hud-dahan">
             <h3 id="dahanAttackLabel">Dahan-Angriff</h3>
             <p id="dahanAttackValue" class="value">-</p>
           </div>
@@ -231,7 +231,7 @@
            rail: that leaves the rail's top slot for Abilities, so on a wide screen the cards a
            running round is actually spent on sit level with the board they act on, instead of
            queued behind the track. -->
-      <section class="panel track">
+      <section id="trackPanel" class="panel track">
         <h2 id="invaderTrackTitle">Invasorenleiste</h2>
         <div class="track-strip">
           <span class="track-slot-build"><strong id="buildLabel">Bauen:</strong> <span id="buildTerrain">-</span></span>
@@ -258,7 +258,7 @@
     <div class="rail">
       <!-- Energy lives here rather than in the HUD: it is only ever read next to what it
            buys, and every one of those things is in this panel. -->
-      <section class="panel abilities">
+      <section id="abilitiesPanel" class="panel abilities">
         <!-- The headline shares its line with the drip's destination. "Next card: wave 25"
              used to hang off the bottom of the card shop, which is a place the player is only
              ever in between rounds - by the time the wave it names arrives, the shop has been
@@ -388,6 +388,10 @@
       <button id="exportSaveBtn" class="small-btn">Exportieren</button>
       <button id="importSaveBtn" class="small-btn">Importieren</button>
       <button id="wipeSaveBtn" class="small-btn danger-btn">Spielstand loeschen</button>
+      <!-- Replay sits with the save controls rather than on the board: it is about the save's
+           own record of what has been taught, not a move inside the round. It clears what has
+           been seen and un-skips, and starts no round - the steps wait for their own moment. -->
+      <button id="tutorialReplayBtn" class="small-btn">Einfuehrung wiederholen</button>
       <!-- The picker itself is never shown: the button above opens it, so it can be styled and
            translated like every other control instead of wearing the browser's own file input. -->
       <input id="importSaveInput" type="file" accept=".spiritsave,text/plain" hidden>
@@ -418,6 +422,37 @@
     </form>
   </footer>
 
+  <!--
+    The tutorial's coach card and its spotlight (docs/spec/11-tutorial.md).
+
+    Last in the body and fixed to the viewport, so it lies over every panel without any of
+    them having to know it exists. The layer itself takes no pointer events and the spotlight
+    is a ring of shadow around a hole, so the control a step is pointing at stays clickable
+    through it - which two of the ten steps require, because they advance on the player
+    actually pressing the thing.
+
+    Its position is written by ui.js from the step's semantic anchor. Nothing in engine/ knows
+    any of the ids below.
+  -->
+  <div id="tutorialLayer" class="tutorial-layer" hidden>
+    <div id="tutorialSpotlight" class="tutorial-spotlight" aria-hidden="true"></div>
+    <div id="tutorialCard" class="tutorial-card" role="dialog" aria-labelledby="tutorialTitle" aria-describedby="tutorialBody">
+      <p id="tutorialStepCount" class="tutorial-count"></p>
+      <h3 id="tutorialTitle"></h3>
+      <p id="tutorialBody" class="tutorial-body"></p>
+      <!-- Why the clock is stopped, in words, because the wave tile only says that it is.
+           Hidden on the steps that release it. -->
+      <small id="tutorialHeldHint" class="tutorial-held"></small>
+      <div class="tutorial-actions">
+        <!-- Present only on a step that advances on a click. A step whose subject is a thing
+             the player has to do says so instead, in the span beside it. -->
+        <button type="button" id="tutorialNextBtn" class="primary-btn tutorial-next"></button>
+        <span id="tutorialWaiting" class="tutorial-waiting" hidden></span>
+        <button type="button" id="tutorialSkipBtn" class="small-btn tutorial-skip"></button>
+      </div>
+    </div>
+  </div>
+
   <!-- engine:start - load order matters; see engine/constants.js.
        This list and the one in tests.html must stay identical:
        tests/modules.test.js fails if they drift apart. -->
@@ -432,6 +467,7 @@
   <script src="engine/cards.js"></script>
   <script src="engine/combat.js"></script>
   <script src="engine/round.js"></script>
+  <script src="engine/tutorial.js"></script>
   <script src="engine/save.js"></script>
   <script src="engine/exports.js"></script>
   <!-- engine:end -->

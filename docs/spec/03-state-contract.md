@@ -43,6 +43,12 @@ Define the canonical save shape for the round-based redesign.
   "presenceUpgrades": {
     "purchased": {}
   },
+  "tutorial": {
+    "seenStepIds": {},
+    "currentStepId": null,
+    "stepMark": null,
+    "dismissed": false
+  },
   "ui": {
     "language": "de",
     "gameSpeed": 1,
@@ -171,6 +177,27 @@ change and must not trigger the wipe — see
 [Older save files keep working](#older-save-files-keep-working). `powerCards.owned` is bought
 with Presence and therefore survives ascension; everything under `round` is cleared by
 `startRound`; `ui.cardOptions` is a preference and survives with the rest of `ui.*`.
+
+## Fields the tutorial adds
+
+Specified in [11-tutorial.md](./11-tutorial.md#state). One top-level key, `tutorial`, beside
+`ui` rather than inside it: `ui.*` is preferences — things the player set, and that survive a
+wipe. This is progress through content, which is closer to `meta.*`, but it is not earned and
+not spent, so it gets its own key rather than diluting either.
+
+- `seenStepIds` — every step already retired, by id. A map rather than a list, because steps
+  are added between versions and a save must never re-teach one it has seen because a later
+  one was inserted ahead of it.
+- `currentStepId` — the step on screen, or `null`. Held in state rather than in `ui.js` so a
+  reload mid-step resumes on it: the round it is explaining resumed too.
+- `stepMark` — one number a step took a reading of when it was pinned, for the two steps whose
+  subject is a thing that *changed* rather than a thing that is true. `null` for every other
+  step, and cleared whenever a step is retired.
+- `dismissed` — the player pressed Skip. Distinct from having seen everything: it also
+  silences every deferred beat that has not fired yet.
+
+Additive, like the power-card fields above, and with the same consequence: a new field is not
+a schema change and must not trigger the wipe.
 
 ## Retired Fields
 
@@ -495,6 +522,16 @@ to resume mid-effect beyond "which ability is waiting for a click."
   normalization writes a Presence row rather than reading one, and it is deliberately
   idempotent: the grant is a set to `1`, so loading the same save twice cannot pay twice.
   Asserted in `tests/compat.test.js`.
+- `tutorial.seenStepIds` drops any id the step registry no longer carries, and keeps only
+  values that are exactly `true` — the same rule `upgrades.purchased` follows. A
+  `currentStepId` naming an unknown or already-retired step normalizes to `null`, and
+  `stepMark` normalizes to `null` with it.
+- **A save with no `tutorial` key at all and `meta.bestWaveReached > 0` loads with the ten
+  first-round steps already retired.** Every other absent key normalizes to the fresh default,
+  and here that default would teach the first round to a player who has been playing for a
+  week. The deferred beats are deliberately *not* silenced: a veteran who has never seen
+  Reclaim explained still benefits from that one. A keyless save that has never finished a
+  round is taught from step one, which is the honest answer for it.
 - `invaders`, `invaderDamage`, and `dahan` must be filled for every land ID.
 - `round.status` must be `running` or `ended`, and normalizes to `running` otherwise.
 - `round.blight` is clamped to `[0, round.blightThreshold]`.

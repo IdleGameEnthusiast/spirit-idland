@@ -419,6 +419,11 @@ function fastForwardActive(state) {
  *   raised past it later must not be quietly slowed down by a comfort purchase.
  */
 function effectiveGameSpeed(state) {
+  // Ahead of everything else, the fast-forward maximum included: a Presence-hurried opening
+  // must not run out from under a step the player is still reading. It is the same seam the
+  // fast-forward uses with the sign flipped, which is why the tutorial adds no pause of its
+  // own and never writes ui.gameSpeed - see docs/spec/11-tutorial.md#the-clock-hold.
+  if (tutorialHoldsClock(state)) return 0;
   const dial = gameSpeed(state);
   if (dial <= 0) return 0;
   return fastForwardActive(state) ? Math.max(dial, FAST_FORWARD_SPEED) : dial;
@@ -513,6 +518,11 @@ function startNextWave(state) {
  * ------------------------------------------------------------------ */
 
 function tick(state, dt) {
+  // First, and above every early return below it. Three of the ten first-round steps run
+  // behind a held wave gate and the rest run on a clock they have themselves stopped, so a
+  // tutorial that only advanced on credited seconds would never advance at all.
+  resolveTutorial(state);
+
   // Real seconds in, game seconds out. Capped after the conversion, not before: the cap is
   // there to swallow a jump after sleep, and that jump is a jump in game time.
   //

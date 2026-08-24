@@ -19,9 +19,13 @@ island board, and the between-round shop.
   way out — and once rounds can start themselves there would be no moment left to open it.
   What `round.status` changes is the summary line the panel opens with and which purchases
   are already in effect, not whether the panel is there.
-- A stopped clock must always say why it stopped. There are two reasons — the speed dial at
-  `0x`, and a wave gate waiting to be called — and the wave tile names whichever holds, with
-  the gate named first because it is the one with a button waiting to be pressed.
+- A stopped clock must always say why it stopped. There are three reasons — the speed dial at
+  `0x`, a wave gate waiting to be called, and a tutorial step holding the clock
+  ([11-tutorial.md](./11-tutorial.md#the-clock-hold)) — and the wave tile names whichever
+  holds, with the gate named first because it is the one with a button waiting to be pressed.
+  The tutorial hold needs no reading of its own on the tile: it takes the same treatment `0x`
+  gets, because the tile reads `effectiveGameSpeed` rather than the dial, and the coach card
+  standing over the board is what names the reason in words.
 - **A clock running at a speed the dial does not show must say so too.** The fast-forwarded
   opening (`presence_deep_water_comes`) is a third answer for the wave tile: the countdown is
   running, just fifty times too fast to read, so the tile says `waveFastForwardValue` instead
@@ -944,6 +948,37 @@ Three blocks, in the order a round teaches them:
 | Invaders | Explorer, Town, City — damage and health, live |
 | The fight | Blight (no attack phase, the floor, the threshold), Dahan, the strike clock, the ward, the two bars |
 | The wave | Build, Discover, and the track sliding — in the order `resolveWave` runs them |
+
+## The Tutorial's Coach Card
+
+The other half of the legend's job, and the split between them is strict — see
+[11-tutorial.md](./11-tutorial.md#division-of-labour-with-the-legend). The legend answers
+"what is this symbol, what is this number" and lives in the land panel forever; the card
+answers "what just happened, and in what order", lives over the board, and is gone once seen.
+
+### Rules
+
+- **A step names a semantic anchor, never a selector.** The engine hands over
+  `{ kind, id }` where `kind` is `board`, `hud`, `panel`, `bar` or `land` and `id` is a name
+  like `blightTile` or a land id. `ui.js` owns the map from those names to elements
+  (`TUTORIAL_ANCHORS`), which is what keeps the engine free of the DOM — the same rule
+  `legendRows`' glyphs follow.
+- **The layer takes no pointer events; only the card does.** Two of the ten first-round steps
+  advance on the player pressing the very control the spotlight is drawn around, so everything
+  under the dim sheet stays live. The spotlight is a ring of shadow around a hole, not a lid.
+- **A step that advances on doing something has no Next button.** The card shows a waiting
+  mark instead. A Next button standing in for the thing itself would let a player finish the
+  tutorial without ever having found the ability bar.
+- **The card is rewritten when the step changes, and only then.** Its position is patched every
+  frame — the board moves under a step pointing at a land, and the rail scrolls under one
+  pointing at a panel — but rewriting the markup would restart the entrance animation ten
+  times a second. The spotlight is measured in viewport coordinates, so `resize` and `scroll`
+  redraw too: most of the tutorial runs at a held clock, where there is no tick to catch up.
+- **The card never restates a figure the legend owns.** A step may point at the legend — step 2
+  does — but the moment a card quotes a number the legend also quotes, there are two copies of
+  it and one of them will be wrong later.
+- **Skip is on every card; Replay is in the footer** with the save controls, because it is
+  about the save's record of what has been taught rather than about the round.
 
 ## Live Update Rules
 

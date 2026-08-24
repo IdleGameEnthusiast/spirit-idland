@@ -554,6 +554,79 @@ const I18N = {
     upgradeTooExpensive: "{upgrade} kostet {cost} Furcht. Du hast {fear}.",
     upgradeMaxed: "{upgrade} ist bereits auf der höchsten Stufe.",
 
+    /* ---------- Die Einführung (docs/spec/11-tutorial.md) ----------
+     *
+     * Zwei Zeichenfolgen je Schritt, nach Schritt-Kennung. Hausregel wie überall: keine Zahl,
+     * die die Engine auch kennt - die Zeichenerklärung besitzt die Arithmetik, die Einführung
+     * besitzt die Reihenfolge. Was hier eingesetzt wird, kommt aus demselben Helfer, den auch
+     * das Brett liest.
+     */
+    tutorialNext: "Weiter",
+    tutorialSkip: "Überspringen",
+    tutorialWaiting: "Du bist dran",
+    tutorialHeldHint: "Die Zeit steht still, solange diese Karte hier steht.",
+    tutorialStepCount: "Schritt {index} von {total}",
+    tutorialReplay: "Einführung wiederholen",
+    tutorialReplayTitle: "Zeigt die Einführung von vorn. Startet keine neue Runde - die Schritte warten auf ihre Gelegenheit.",
+    tutorial: {
+      welcome: {
+        title: "Die Insel",
+        body: "Acht Gebiete, und die Invasoren sind schon da: die Runde hat damit begonnen, sie an Land zu setzen. Es bewegt sich nichts, bis du es sagst - lies in Ruhe."
+      },
+      pieces: {
+        title: "Die Figuren",
+        body: "Unter der Karte steht die Zeichenerklärung: Entdecker, Dorf, Stadt - und die Dahan. Die Dahan sind die Figuren aus Holz, und sie sind deine. Alles Weiße gehört den Invasoren."
+      },
+      call_wave: {
+        title: "Die Welle wartet auf dich",
+        body: "Deshalb steht die Insel still. Drücke {button} - danach läuft die Zeit, und sie hört nicht wieder auf."
+      },
+      continuous: {
+        title: "Es gibt keine Angriffsphase",
+        body: "{land} wird in diesem Augenblick angegriffen, und wird es, seit die Welle gelandet ist. Nicht später, nicht auf ein Kommando hin: jetzt. Sieh dir den Balken dort an."
+      },
+      bars: {
+        title: "Warum das Brett ruhig aussieht",
+        body: "Der Schaden kommt in Bruchteilen an. Der Balken füllt sich, und erst der volle Balken kostet eine Figur. Deshalb wirkt das Brett lange still - und ist es dann auf einmal nicht mehr."
+      },
+      blight: {
+        title: "Die Ödnis ist die einzige Uhr",
+        body: "Nichts sonst beendet die Runde. Sie wird enden - die einzige Frage ist, in welcher Welle. Das ist das Spiel."
+      },
+      dahan: {
+        title: "Verteidigung kauft Zeit",
+        body: "In {land} nehmen deine Dahan alles weg, was sie wegnehmen können - und es sickert trotzdem. Ein gehaltenes Gebiet ist nie sicher, nur langsamer. Dahan stapeln und weggehen ist die erste Idee, die jeder hat, und sie geht nicht auf."
+      },
+      strike: {
+        title: "Die Dahan schlagen zurück",
+        body: "Ihre andere Aufgabe, auf ihrer eigenen Uhr - nicht der der Welle. Für diesen Schritt läuft die Zeit wieder: sieh zu, wie die Axt-Leiste voll wird."
+      },
+      track: {
+        title: "Die Leiste rückt",
+        body: "Zuerst wird gebaut, dann entdeckt - und dann rückt die Leiste. Was gerade entdeckt wurde, ist das Bau-Gelände der nächsten Welle. Wer nur auf das Bau-Feld schaut, sieht nicht, wo als Nächstes gebaut wird."
+      },
+      ability: {
+        title: "Wirke eine Fähigkeit",
+        body: "Sie kostet nichts als ihre Abklingzeit. Wähle eine aus der Leiste - braucht sie ein Ziel, klicke danach ein Gebiet an; die ungültigen sind abgedunkelt. Danach gehört die Runde dir."
+      },
+      round_lost: {
+        title: "Verlieren ist der Fortschritt",
+        body: "Die Runde ist vorbei, und die Furcht, die sie verdient hat, ist geblieben. Genau dafür wird gespielt: jede Runde endet, und jede Runde zahlt. Gib sie im Laden aus - die nächste Runde beginnt dann stärker."
+      },
+      energy_dies: {
+        title: "Was die Runde mitnimmt",
+        body: "Die Energie ist weg, und alles, was sie gekauft hat, mit ihr - jede Runde baut ihr Können von vorn auf. Die Furcht ist geblieben. Das ist der ganze Unterschied zwischen den beiden."
+      },
+      first_card: {
+        title: "Eine Karte in der Hand",
+        body: "Eine Kraftkarte ist eine Fähigkeit, zu der erst überlebt werden musste. Sie steht jetzt bereit in deiner Leiste, und sie geht mit der Runde wieder - gekauft bleibt sie trotzdem, und die nächste Runde kann sie neu ziehen."
+      },
+      reclaim: {
+        title: "Zurückziehen",
+        body: "Du kannst dich jetzt zurückziehen: die Furcht und alles, was sie gekauft hat, gehen dahin, und du wirst in Präsenz dafür bezahlt. Präsenz bleibt für immer und schaltet frei, was Furcht nie kaufen kann. Der Knopf hat es nicht eilig."
+      }
+    },
+
     migrationReset: "Alter Spielstand (Version {version}) ist nicht mit dem Rundenmodus kompatibel und wurde zurückgesetzt.",
     saveWiped: "Spielstand gelöscht.",
     manualSaved: "Manuelles Speichern abgeschlossen.",
@@ -1078,6 +1151,78 @@ const I18N = {
     shopDahanStrengthWait: "Between rounds only: the trade empties a pool the running round is still counting on.",
     upgradeTooExpensive: "{upgrade} costs {cost} Fear. You have {fear}.",
     upgradeMaxed: "{upgrade} is already at its highest tier.",
+
+    /* ---------- The tutorial (docs/spec/11-tutorial.md) ----------
+     *
+     * Two strings per step, keyed by step id. House rule as everywhere: no number the engine
+     * also knows - the legend owns the arithmetic and the tutorial owns the sequence. What is
+     * substituted here comes from the same helper the board reads.
+     */
+    tutorialNext: "Next",
+    tutorialSkip: "Skip",
+    tutorialWaiting: "Over to you",
+    tutorialHeldHint: "Time is standing still while this card is up.",
+    tutorialStepCount: "Step {index} of {total}",
+    tutorialReplay: "Replay the tutorial",
+    tutorialReplayTitle: "Show the tutorial from the start. It begins no new round - the steps wait for their own moment.",
+    tutorial: {
+      welcome: {
+        title: "The island",
+        body: "Eight lands, and the invaders are already ashore: the round opened by landing them. Nothing moves until you say so - read at your own pace."
+      },
+      pieces: {
+        title: "The pieces",
+        body: "The legend under the map names them: Explorer, Town, City - and the Dahan. The Dahan are the wooden pieces, and they are yours. Everything white belongs to the invaders."
+      },
+      call_wave: {
+        title: "The wave is waiting for you",
+        body: "That is why the island is standing still. Press {button} - after that the clock runs, and it does not stop again."
+      },
+      continuous: {
+        title: "There is no attack phase",
+        body: "{land} is under attack this very moment, and has been since the wave landed. Not later, not on a cue: now. Watch the bar there."
+      },
+      bars: {
+        title: "Why the board looks calm",
+        body: "Damage arrives in fractions. The bar fills, and only a full bar costs a piece. That is why the board looks calm for a long time - and then suddenly is not."
+      },
+      blight: {
+        title: "Blight is the only clock",
+        body: "Nothing else ends the round. It will end - the only question is on which wave. That is the game."
+      },
+      dahan: {
+        title: "Defence buys time",
+        body: "In {land} your Dahan are cancelling everything they can - and it still seeps. A held land is never safe, only slower. Stacking Dahan and walking away is the first idea everyone has, and it does not work."
+      },
+      strike: {
+        title: "The Dahan strike back",
+        body: "Their other job, on their own clock - not the wave's. Time is running again for this step: watch the axe bar fill."
+      },
+      track: {
+        title: "The track slides",
+        body: "Build resolves, then Discover - and then the track slides. What was just discovered is the next wave's Build terrain. Reading only the Build slot will not tell you where the next Build lands."
+      },
+      ability: {
+        title: "Cast an ability",
+        body: "It costs nothing but its cooldown. Pick one from the bar - if it needs a target, click a land afterwards; the illegal ones are dimmed. After that the round is yours."
+      },
+      round_lost: {
+        title: "Losing is the progress",
+        body: "The round is over, and the Fear it earned survived it. That is what the round is played for: every round ends, and every round pays. Spend it in the shop - the next one starts stronger."
+      },
+      energy_dies: {
+        title: "What the round takes with it",
+        body: "Energy is gone, and everything it bought went with it - every round builds its kit again from nothing. The Fear stayed. That is the whole difference between the two."
+      },
+      first_card: {
+        title: "A card in hand",
+        body: "A power card is an ability that had to be survived to. It is standing ready in your bar now, and it leaves when the round does - bought is bought, though, and the next round can draw it again."
+      },
+      reclaim: {
+        title: "Reclaim",
+        body: "You can withdraw now: the Fear and everything it bought go, and you are paid in Presence for them. Presence is kept forever and unlocks what Fear can never buy. The button is in no hurry."
+      }
+    },
 
     migrationReset: "The old save (version {version}) is not compatible with the round-based build and was reset.",
     saveWiped: "Save wiped.",

@@ -3214,3 +3214,147 @@ footer {
     font-size: 0.52rem;
   }
 }
+
+/* ------------------------------------------------------------------ *
+ * The tutorial                                                         *
+ * ------------------------------------------------------------------ *
+ *
+ * A coach card over the board, and a hole cut in a dim sheet around
+ * whatever the current step is pointing at.
+ * Spec: docs/spec/11-tutorial.md
+ *
+ * Teal rather than gold or rose, and deliberately: both of those are
+ * currencies, and a card that wore one would read as being about money.
+ * This is the game's own voice, so it gets a hue nothing is priced in.
+ */
+:root {
+  --tutorial-rgb: 120, 201, 179;
+}
+
+/* Fixed to the viewport rather than to the page, so a step pointing at the shop reads the same
+   whether the rail is scrolled or not. It takes no pointer events at any depth except on the
+   card itself: two of the ten steps advance on the player pressing the very control the
+   spotlight is drawn around, so everything under the sheet has to stay live. */
+.tutorial-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+
+/* The cutout, done as a ring of shadow rather than as four panels or an SVG mask: one element,
+   one rectangle, and the hole is simply where the element is. The spread is in vmax so it
+   covers the viewport from any position without anything having to measure it. */
+.tutorial-spotlight {
+  position: fixed;
+  border-radius: 14px;
+  border: 1px solid rgba(var(--tutorial-rgb), 0.75);
+  box-shadow:
+    0 0 0 100vmax rgba(4, 12, 18, 0.62),
+    0 0 22px rgba(var(--tutorial-rgb), 0.45),
+    inset 0 0 18px rgba(var(--tutorial-rgb), 0.18);
+  pointer-events: none;
+}
+
+/* Slides between anchors instead of jumping, so the eye can follow the card from one thing to
+   the next - which is most of what the sequence is for. Only once the layer has been on screen
+   for a frame: see tutorialLayerWasHidden. */
+.tutorial-spotlight.is-settled {
+  transition: top 0.28s ease, left 0.28s ease, width 0.28s ease, height 0.28s ease;
+}
+
+.tutorial-card {
+  position: fixed;
+  width: min(23rem, calc(100vw - 2rem));
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.95rem 1.05rem 0.85rem;
+  border: 1px solid rgba(var(--tutorial-rgb), 0.5);
+  border-radius: 14px;
+  background:
+    linear-gradient(150deg, rgba(var(--tutorial-rgb), 0.18), rgba(var(--tutorial-rgb), 0.04) 60%),
+    rgba(9, 26, 34, 0.96);
+  box-shadow: 0 0 0 1px rgba(9, 26, 34, 0.6), 0 18px 44px rgba(4, 14, 20, 0.62);
+  /* The one thing on the layer that is clickable. */
+  pointer-events: auto;
+}
+
+/* Played once per step rather than once per frame: ui.js only rebuilds the card when the step
+   id changes, so the entrance cannot restart under a HUD patch. */
+.tutorial-card.is-entering {
+  animation: tutorial-card-in 0.32s ease-out;
+}
+
+@keyframes tutorial-card-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.tutorial-count {
+  margin: 0;
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(var(--tutorial-rgb), 0.9);
+}
+
+.tutorial-card h3 {
+  margin: 0;
+  font-size: 1.08rem;
+  line-height: 1.2;
+}
+
+.tutorial-body {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--ink-1);
+}
+
+/* 06-ui-contract requires that a stopped clock always names its reason. The wave tile can only
+   say that it is stopped; this is where it says why. */
+.tutorial-held {
+  font-size: 0.7rem;
+  color: rgba(var(--tutorial-rgb), 0.8);
+}
+
+.tutorial-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.tutorial-next {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.8rem;
+}
+
+/* What stands where the Next button would be on a step that waits for the player to do the
+   thing. It pulses, because on those steps the card is finished talking and the movement is
+   the only thing left saying that something is expected. */
+.tutorial-waiting {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(var(--tutorial-rgb), 0.95);
+  animation: tutorial-waiting 1.8s ease-in-out infinite;
+}
+
+@keyframes tutorial-waiting {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+.tutorial-skip {
+  margin-left: auto;
+  opacity: 0.7;
+}
+
+.tutorial-skip:hover { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-spotlight.is-settled { transition: none; }
+  .tutorial-card.is-entering { animation: none; }
+  .tutorial-waiting { animation: none; opacity: 1; }
+}
