@@ -562,13 +562,21 @@ const I18N = {
      * das Brett liest.
      */
     tutorialNext: "Weiter",
-    tutorialSkip: "Überspringen",
+    tutorialSkip: "Einführung überspringen",
     tutorialWaiting: "Du bist dran",
     tutorialHeldHint: "Die Zeit steht still, solange diese Karte hier steht.",
     tutorialStepCount: "Schritt {index} von {total}",
     tutorialReplay: "Einführung wiederholen",
     tutorialReplayTitle: "Zeigt die Einführung von vorn. Startet keine neue Runde - die Schritte warten auf ihre Gelegenheit.",
     tutorial: {
+      language: {
+        title: "Zuerst die Sprache",
+        body: "Das Spiel startet auf Englisch. Mit {button} oben rechts wechselst du jederzeit - auch mitten in der Einführung, diese Karte wechselt mit. Wenn es passt, geht es weiter."
+      },
+      waiting: {
+        title: "Spiel weiter",
+        body: "Die nächste Karte braucht ein Brett, das es gerade nicht gibt - Invasoren an einem erreichbaren Ort, Dahan, die zuschlagen können. Hol die nächste Welle und sieh zu; sobald die Insel es hergibt, geht es von selbst weiter."
+      },
       welcome: {
         title: "Die Insel",
         body: "Acht Gebiete, und die Invasoren sind schon da: die Runde hat damit begonnen, sie an Land zu setzen. Es bewegt sich nichts, bis du es sagst - lies in Ruhe."
@@ -595,11 +603,15 @@ const I18N = {
       },
       dahan: {
         title: "Verteidigung kauft Zeit",
-        body: "In {land} nehmen deine Dahan alles weg, was sie wegnehmen können - und es sickert trotzdem. Ein gehaltenes Gebiet ist nie sicher, nur langsamer. Dahan stapeln und weggehen ist die erste Idee, die jeder hat, und sie geht nicht auf."
+        body: "In {land} nehmen deine Dahan weg, was sie wegnehmen können - und es sickert trotzdem. Ein verteidigtes Gebiet ist nie sicher, nur langsamer. Dahan stapeln und weggehen ist die erste Idee, die jeder hat, und sie geht nicht auf."
+      },
+      strike_ready: {
+        title: "Jetzt läuft die Zeit wieder",
+        body: "Der nächste Schritt ist eine Uhr, und die muss man von vorn sehen. Die Zeit steht noch still - starte sie selbst, wenn du so weit bist: 1x läuft normal, 2x doppelt so schnell. Danach schau auf die Axt-Leiste über dem Brett."
       },
       strike: {
         title: "Die Dahan schlagen zurück",
-        body: "Ihre andere Aufgabe, auf ihrer eigenen Uhr - nicht der der Welle. Für diesen Schritt läuft die Zeit wieder: sieh zu, wie die Axt-Leiste voll wird."
+        body: "Ihre andere Aufgabe, auf ihrer eigenen Uhr - nicht der der Welle. Sieh zu, wie die Axt-Leiste voll wird. Dann schlagen die Dahan in {land} zu."
       },
       track: {
         title: "Die Leiste rückt",
@@ -609,9 +621,29 @@ const I18N = {
         title: "Wirke eine Fähigkeit",
         body: "Sie kostet nichts als ihre Abklingzeit. Wähle eine aus der Leiste - braucht sie ein Ziel, klicke danach ein Gebiet an; die ungültigen sind abgedunkelt. Danach gehört die Runde dir."
       },
+      kit: {
+        title: "Die Leiste lesen",
+        body: "Die ganze Ausrüstung des Geistes steht von der ersten Runde an hier, die gesperrten Karten mit - jede trägt, was sie an Energie kostet. Der Streifen, der über eine Karte läuft, ist ihre Abklingzeit; sonst kostet Einsetzen nichts."
+      },
+      energy: {
+        title: "Wofür Energie da ist",
+        body: "Energie kommt aus besiegten Invasoren und wird genau hier ausgegeben: eine gesperrte Fähigkeit freischalten, mit Fokus eine Abklingzeit kürzen, oder eine Fähigkeit eine Stufe höher heben. Nichts davon übersteht die Runde."
+      },
+      push: {
+        title: "Was ein Schub bewirkt",
+        body: "{ability} tötet nichts - sie schiebt eine Einheit in ein Nachbargebiet. Der Schaden hört damit nicht auf, er fängt woanders an, und wohin du ihn schiebst, ist die ganze Entscheidung. Städte sind ins Land gebaut und lassen sich nicht verschieben."
+      },
       round_lost: {
         title: "Verlieren ist der Fortschritt",
         body: "Die Runde ist vorbei, und die Furcht, die sie verdient hat, ist geblieben. Genau dafür wird gespielt: jede Runde endet, und jede Runde zahlt. Gib sie im Laden aus - die nächste Runde beginnt dann stärker."
+      },
+      fear_shop: {
+        title: "Wofür Furcht da ist",
+        body: "Alles auf diesem Regal ist dauerhaft: einmal gekauft, und jede weitere Runde beginnt damit. Furcht ist das Einzige, was du aus einer verlorenen Runde mitnimmst - dieses Regal ist der ganze Fortschritt."
+      },
+      next_round: {
+        title: "Und wieder von vorn",
+        body: "Drücke {button}. Das Brett wird neu gestellt, die Wellen warten wieder auf dich, und alles Gekaufte steht schon. Das ist die Schleife: spielen, bis die Ödnis Schluss macht, ausgeben, von vorn."
       },
       energy_dies: {
         title: "Was die Runde mitnimmt",
@@ -1159,13 +1191,21 @@ const I18N = {
      * substituted here comes from the same helper the board reads.
      */
     tutorialNext: "Next",
-    tutorialSkip: "Skip",
+    tutorialSkip: "Skip tutorial",
     tutorialWaiting: "Over to you",
     tutorialHeldHint: "Time is standing still while this card is up.",
     tutorialStepCount: "Step {index} of {total}",
     tutorialReplay: "Replay the tutorial",
     tutorialReplayTitle: "Show the tutorial from the start. It begins no new round - the steps wait for their own moment.",
     tutorial: {
+      language: {
+        title: "Language first",
+        body: "The game opens in English. {button}, at the top right, switches it at any time - mid-tutorial included, and this card switches with it. Carry on when it reads the way you want."
+      },
+      waiting: {
+        title: "Play on",
+        body: "The next card needs a board the island is not carrying yet - invaders somewhere reachable, Dahan in a position to swing. Call the next wave and watch; the moment the island provides it, the tutorial picks up on its own."
+      },
       welcome: {
         title: "The island",
         body: "Eight lands, and the invaders are already ashore: the round opened by landing them. Nothing moves until you say so - read at your own pace."
@@ -1192,11 +1232,15 @@ const I18N = {
       },
       dahan: {
         title: "Defence buys time",
-        body: "In {land} your Dahan are cancelling everything they can - and it still seeps. A held land is never safe, only slower. Stacking Dahan and walking away is the first idea everyone has, and it does not work."
+        body: "In {land} your Dahan cancel what they can - and it still seeps. A defended land is never safe, only slower. Stacking Dahan and walking away is the first idea everyone has, and it does not work."
+      },
+      strike_ready: {
+        title: "Time starts again here",
+        body: "The next thing to learn is a clock, and a clock has to be watched from the top. Time is still stopped - start it yourself when you are ready: 1x runs it normally, 2x runs it twice as fast. Then watch the axe bar over the board."
       },
       strike: {
         title: "The Dahan strike back",
-        body: "Their other job, on their own clock - not the wave's. Time is running again for this step: watch the axe bar fill."
+        body: "Their other job, on their own clock - not the wave's. Watch the axe bar fill. When it wraps, the Dahan in {land} swing."
       },
       track: {
         title: "The track slides",
@@ -1206,9 +1250,29 @@ const I18N = {
         title: "Cast an ability",
         body: "It costs nothing but its cooldown. Pick one from the bar - if it needs a target, click a land afterwards; the illegal ones are dimmed. After that the round is yours."
       },
+      kit: {
+        title: "Reading the bar",
+        body: "The spirit's whole kit stands here from the first round, the locked cards included - each one carries what it costs in Energy. The sweep across a card is its cooldown; beyond that, casting costs nothing."
+      },
+      energy: {
+        title: "What Energy buys",
+        body: "Energy comes from defeated invaders, and it is spent right here: unlocking a locked ability, buying Focus to cut a cooldown, or raising an ability a tier. None of it survives the round."
+      },
+      push: {
+        title: "What a push does",
+        body: "{ability} kills nothing - it shoves a unit into a neighbouring land. The damage does not stop, it starts happening somewhere else, and where you send it is the whole decision. Cities are built into the land and never move."
+      },
       round_lost: {
         title: "Losing is the progress",
         body: "The round is over, and the Fear it earned survived it. That is what the round is played for: every round ends, and every round pays. Spend it in the shop - the next one starts stronger."
+      },
+      fear_shop: {
+        title: "What Fear buys",
+        body: "Everything on this shelf is permanent: bought once, and every round afterwards starts with it. Fear is the only thing you carry out of a lost round - this shelf is the whole of the progress."
+      },
+      next_round: {
+        title: "And around again",
+        body: "Press {button}. The board is set again, the waves go back to waiting for you, and everything Fear bought is already standing. That is the loop: play until Blight calls it, spend, repeat."
       },
       energy_dies: {
         title: "What the round takes with it",
@@ -1233,8 +1297,10 @@ const I18N = {
   }
 };
 
+// English is the default the game ships in, so German is the value that has to be asked for -
+// see the note beside `language` in createFreshGameState.
 function currentLang(state) {
-  return state && state.ui && state.ui.language === "en" ? "en" : "de";
+  return state && state.ui && state.ui.language === "de" ? "de" : "en";
 }
 
 function locale(state) {

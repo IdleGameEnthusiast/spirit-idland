@@ -959,23 +959,45 @@ answers "what just happened, and in what order", lives over the board, and is go
 ### Rules
 
 - **A step names a semantic anchor, never a selector.** The engine hands over
-  `{ kind, id }` where `kind` is `board`, `hud`, `panel`, `bar` or `land` and `id` is a name
-  like `blightTile` or a land id. `ui.js` owns the map from those names to elements
-  (`TUTORIAL_ANCHORS`), which is what keeps the engine free of the DOM — the same rule
-  `legendRows`' glyphs follow.
-- **The layer takes no pointer events; only the card does.** Two of the ten first-round steps
-  advance on the player pressing the very control the spotlight is drawn around, so everything
-  under the dim sheet stays live. The spotlight is a ring of shadow around a hole, not a lid.
+  `{ kind, id }` where `kind` is `board`, `hud`, `panel`, `bar`, `control`, `land` or `ability`
+  and `id` is a name like `blightTile`, a land id, or an ability id. `ui.js` owns the map from
+  those names to elements (`TUTORIAL_ANCHORS`), which is what keeps the engine free of the DOM
+  — the same rule `legendRows`' glyphs follow. One name may answer with several nodes, and the
+  spotlight then rings the group.
+- **A ring is drawn around what the step is about, and never around a dead surface.** The
+  board's vitals strip is laid *over* the top edge of the board frame and five of its six tiles
+  take no pointer events at all, so a ring round the frame rings six numbers along with the
+  map — and a ring round something that cannot be pressed reads as an instruction to press it.
+  The `island` anchor's hole therefore starts under the strip (`TUTORIAL_ANCHORS_BELOW_HUD`).
+  The two header controls the script does ring — the language toggle and the speed dial — are
+  both genuinely pressed under the card that names them.
+- **The layer takes no pointer events; only the card does.** The steps that advance on the
+  player pressing the very control the spotlight is drawn around need everything under the dim
+  sheet to stay live. The spotlight is a ring of shadow around a hole, not a lid.
+- **But a script step gates the page.** What may be pressed under a card is the step's own
+  `allows` list and nothing else, enforced by capture-phase listeners in `ui.js` rather than
+  by disabling controls — no button changes its own state, and no handler in the file has to
+  know a tutorial exists. The page does not scroll under one either: the step scrolls its
+  anchor into view once when it arrives, and refuses wheel, touch and the scrolling keys after
+  that, because a spotlight measured in viewport coordinates cannot chase a moving page. A
+  deferred beat gates nothing: it arrives over a round already being played.
 - **A step that advances on doing something has no Next button.** The card shows a waiting
   mark instead. A Next button standing in for the thing itself would let a player finish the
   tutorial without ever having found the ability bar.
+- **A wait is a card too, never a blank screen.** When a step is holding the queue for a board
+  that has not arrived, the engine answers with the waiting card
+  ([11-tutorial.md](./11-tutorial.md#forwards-only-and-waiting)) rather than with nothing. It
+  gates the page like a script step, allows the wave button and the lands, and holds no clock —
+  the clock is the thing it is waiting on. Showing nothing was the bug it replaced: with the
+  shipped manual gate, an empty screen over a still island left the only way forward to a
+  button the player had not been told to press again.
 - **The card is rewritten when the step changes, and only then.** Its position is patched every
   frame — the board moves under a step pointing at a land, and the rail scrolls under one
   pointing at a panel — but rewriting the markup would restart the entrance animation ten
   times a second. The spotlight is measured in viewport coordinates, so `resize` and `scroll`
   redraw too: most of the tutorial runs at a held clock, where there is no tick to catch up.
-- **The card never restates a figure the legend owns.** A step may point at the legend — step 2
-  does — but the moment a card quotes a number the legend also quotes, there are two copies of
+- **The card never restates a figure the legend owns.** A step may point at the legend —
+  `pieces` does — but the moment a card quotes a number the legend also quotes, there are two copies of
   it and one of them will be wrong later.
 - **Skip is on every card; Replay is in the footer** with the save controls, because it is
   about the save's record of what has been taught rather than about the round.

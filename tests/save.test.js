@@ -152,10 +152,12 @@
     assertEqual(state.pendingAbilityTarget, null, "a no-target ability can never be pending");
   });
 
-  test("normalize: an unknown language falls back to German", () => {
+  test("normalize: an unknown language falls back to the shipped English", () => {
     newGame();
-    assertEqual(engine.normalizeState({ ui: { language: "fr" } }).ui.language, "de", "fallback");
-    assertEqual(engine.normalizeState({ ui: { language: "en" } }).ui.language, "en", "english is kept");
+    assertEqual(engine.normalizeState({ ui: { language: "fr" } }).ui.language, "en", "fallback");
+    // German has to be asked for, and a save that asked keeps it: every save this build writes
+    // carries the key, so only one that never had one falls through to the default.
+    assertEqual(engine.normalizeState({ ui: { language: "de" } }).ui.language, "de", "german is kept");
   });
 
   test("normalize: blight clamps into range and per-land tallies are filled", () => {

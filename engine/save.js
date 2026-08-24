@@ -72,7 +72,10 @@ function createInitialState() {
     // see the note above createTutorialState for why it is neither a preference nor meta.
     tutorial: createTutorialState(),
     ui: {
-      language: "de",
+      // English is what the game opens in, and the tutorial's first card is the toggle that
+      // changes it - a player who wants German is one press from it before anything else is
+      // explained. See docs/spec/11-tutorial.md#the-script.
+      language: "en",
       // Both pacing controls are preferences, not run state: they sit beside the language
       // toggle in every sense, and survive a reset the same way it does.
       gameSpeed: DEFAULT_GAME_SPEED,
@@ -270,7 +273,9 @@ function normalizeState(raw) {
     : ["core_spirit_01"];
   if (merged.spirit.unlockedSpiritIds.length === 0) merged.spirit.unlockedSpiritIds = ["core_spirit_01"];
 
-  merged.ui.language = merged.ui.language === "en" ? "en" : "de";
+  // English unless the save says otherwise. Every save written by this build carries the key,
+  // so a stored "de" survives; what falls through to the default is a save that never had one.
+  merged.ui.language = merged.ui.language === "de" ? "de" : "en";
   // Read before the speed, which is validated against the dial this flag decides the width of:
   // a save at 8x loads at 8x only if it also carries the redeemed code.
   merged.ui.playtest = merged.ui.playtest === true;
@@ -681,7 +686,7 @@ function migrateSave(raw) {
   // there is no automation left to switch off and no checkbox on any card to carry a
   // preference for - the fresh state's five defaults are the right answer.
   const prefs = (raw && raw.ui) || {};
-  if (prefs.language === "en") fresh.ui.language = "en";
+  if (prefs.language === "de") fresh.ui.language = "de";
   if (prefs.playtest === true) setPlaytest(fresh, true);
   if (availableGameSpeeds(fresh).includes(Number(prefs.gameSpeed))) fresh.ui.gameSpeed = Number(prefs.gameSpeed);
   // Set after the round has already started, so the gate startRound closed on the default has

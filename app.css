@@ -3263,6 +3263,12 @@ footer {
   transition: top 0.28s ease, left 0.28s ease, width 0.28s ease, height 0.28s ease;
 }
 
+/* Except while the page is moving under it. The auto-scroll on a new step changes the
+   spotlight's viewport position every frame, and a transition on a value changing every frame
+   is a ring permanently a few frames behind what it is drawn around - see
+   tutorialTrackingUntil in ui.js. */
+.tutorial-spotlight.is-tracking { transition: none; }
+
 .tutorial-card {
   position: fixed;
   width: min(23rem, calc(100vw - 2rem));
@@ -3325,9 +3331,15 @@ footer {
   margin-top: 0.25rem;
 }
 
+/* Both buttons in the row take their own width rather than the page-wide `button { width:
+   100% }`, and neither wraps. Shared out by flex instead, the Next button took two thirds of
+   the row for one word and squeezed Skip - whose label is a phrase, and has to stay one -
+   onto two lines. */
 .tutorial-next {
+  width: auto;
   padding: 0.4rem 0.9rem;
   font-size: 0.8rem;
+  white-space: nowrap;
 }
 
 /* What stands where the Next button would be on a step that waits for the player to do the
@@ -3347,7 +3359,9 @@ footer {
 }
 
 .tutorial-skip {
+  width: auto;
   margin-left: auto;
+  white-space: nowrap;
   opacity: 0.7;
 }
 

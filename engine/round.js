@@ -518,8 +518,8 @@ function startNextWave(state) {
  * ------------------------------------------------------------------ */
 
 function tick(state, dt) {
-  // First, and above every early return below it. Three of the ten first-round steps run
-  // behind a held wave gate and the rest run on a clock they have themselves stopped, so a
+  // First, and above every early return below it. The tutorial's opening steps run behind a
+  // held wave gate and most of the rest run on a clock they have themselves stopped, so a
   // tutorial that only advanced on credited seconds would never advance at all.
   resolveTutorial(state);
 

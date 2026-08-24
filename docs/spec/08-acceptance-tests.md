@@ -796,32 +796,57 @@ before the auto-cast toggle existed. The rule they enforce is in
 
 `tests/tutorial.test.js` — the machine is pure state, so all of it runs headless.
 
-1. A fresh game's first step is `welcome`, and `tutorialHoldsClock` is **false** while the wave
-   gate already holds the opening: the tutorial must not claim credit for a stop it did not
-   cause.
-2. Advancing through the ten first-round steps in order retires each id exactly once.
+1. A fresh game opens in **English** on the `language` step: the toggle is the one control the
+   card leaves live, the card names that button, and pressing it rewrites the card in place
+   rather than dropping it. `tutorialHoldsClock` is **false** there — the wave gate is already
+   holding the opening, and the tutorial must not claim credit for a stop it did not cause.
+2. Advancing through the eighteen script steps in order retires each id exactly once — which
+   means the walk has to lose a round to reach the shop phase at the end of it.
 3. `tick()` credits **zero** game seconds while a holding step is on screen, at every dial
    position, and the hold outranks a fast-forwarded opening.
 4. Releasing the hold resumes the round with the board it froze — no wave resolved, no Blight
    gained, no fraction accrued, no cooldown ticked — and the fight picks up from exactly there.
 5. The one step whose subject is a countdown (`strike`) does **not** stop it, and is retired by
-   the strike landing rather than by a click.
-6. A step whose `when` is false is skipped and stays available: step 7 fires on the first board
-   that produces a land the Dahan hold, not on wave 1 regardless.
-7. A pinned step survives its own `when` going false underneath it — a card is never yanked
-   mid-sentence — but not the round's end: in the shop the first-round steps stand aside for
-   `round_lost`, which holds no clock.
-8. `dismissTutorial` silences the deferred beats as well as the script, and `restartTutorial`
-   clears both without starting a round.
-9. Every step id has a non-empty `title` and `body` in **both** languages, and every anchor
-   names something that is a semantic name rather than a selector.
-10. A save round-trips `tutorial` intact and resumes on the same card. A save with no
+   the strike landing rather than by a click. The card in front of it (`strike_ready`) does the
+   opposite: it holds the clock, spends no part of the axe bar, and is retired only by
+   `releaseTutorialHold` — which every other step refuses, and which `ui.js` calls for a chosen
+   speed above zero, `0x` being the clock staying stopped rather than a hand-over.
+6. A step the script has moved past never comes back: once anything later in its phase has
+   been retired it is offered no more, whether it ever got to speak or not.
+7. A step whose subject the board is not carrying yet holds the queue behind it and speaks the
+   moment the board can carry it. While it waits, `tutorialWaitingOn` names it and
+   `tutorialCard` answers with the **waiting card**: gated, holding no clock, no Next and no
+   number in the count, allowing the wave button and the lands but never the ability bar.
+8. The cast step waits for a bar it can actually be answered from. With every unlocked ability
+   cooling, `castableAbilityId` is `null`, the card does not pin, and nothing holds the clock
+   the cooldowns have to run out on — the deadlock it would otherwise sit in forever, since the
+   card only retires on a fresh cast and its own hold stops the cooldowns.
+9. Both rules are phase-scoped: a round ending early retires the shop's steps and leaves
+   every unseen step of the fight standing for the next round.
+10. The shipped first round, played end to end the way it ships, shows every card of the
+    fight in order and loses none of them — the check that the opening board, which clears
+    its own landing party and can seed nothing reachable on wave 1, is survivable by the
+    script rather than fatal to four of its cards.
+11. A pinned step survives its own `when` going false underneath it — a card is never yanked
+    mid-sentence — but not its phase's end: in the shop the fight's steps stand aside for the
+    shop phase, none of which holds a clock. `next_round` is the exception the pin makes room
+    for: it is retired by the round starting, which is the same event that ends its phase.
+12. A script card names what it leaves clickable; a deferred beat gates nothing and names
+    nothing.
+13. `dismissTutorial` silences the deferred beats as well as the script, and `restartTutorial`
+    clears both without starting a round.
+14. Every step id has a non-empty `title` and `body` in **both** languages — the waiting card
+    included, which is in neither registry and so has to be named by the check itself — and
+    every anchor and every allowance names something that is a semantic name rather than a
+    selector.
+15. A save round-trips `tutorial` intact and resumes on the same card. A save with no
     `tutorial` key loads to the agreed default: taught from step one if it has never finished
-    a round, the ten already retired if it has, and the deferred beats live either way.
+    a round, the whole script already retired if it has, and the deferred beats live either
+    way.
 
 ## Current Validation Status
 
-**701 automated checks, all passing.** Coverage by file:
+**707 automated checks, all passing.** Coverage by file:
 
 | File | Covers |
 | --- | --- |
@@ -848,7 +873,7 @@ before the auto-cast toggle existed. The rule they enforce is in
 | `tests/autobuy.test.js` | The auto-buy resolver and its Focus rung |
 | `tests/defense.test.js` | Wards: what they absorb and when they lapse |
 | `tests/landstate.test.js` | Land state precedence (06) |
-| `tests/tutorial.test.js` | The tutorial: the clock hold, the step triggers, Skip and Replay, persistence (11) |
+| `tests/tutorial.test.js` | The tutorial: the clock hold and its hand-over, the step triggers and the wait, Skip and Replay, persistence (11) |
 
 `tests/compat.test.js` is the only suite that reads a fixture rather than building its state
 from the engine. `tests/fixtures/` holds that one file; it is not scanned by either runner, so

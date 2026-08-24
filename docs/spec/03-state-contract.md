@@ -47,10 +47,11 @@ Define the canonical save shape for the round-based redesign.
     "seenStepIds": {},
     "currentStepId": null,
     "stepMark": null,
+    "stepReleased": false,
     "dismissed": false
   },
   "ui": {
-    "language": "de",
+    "language": "en",
     "gameSpeed": 1,
     "autoProceed": false,
     "autoStartRound": true,
@@ -193,6 +194,12 @@ not spent, so it gets its own key rather than diluting either.
 - `stepMark` — one number a step took a reading of when it was pinned, for the two steps whose
   subject is a thing that *changed* rather than a thing that is true. `null` for every other
   step, and cleared whenever a step is retired.
+- `stepReleased` — the player has handed the clock back to the step in front of them, by
+  pressing a running speed on the dial. Only `strike_ready` reads it
+  ([11-tutorial.md](./11-tutorial.md#the-script)), and like `stepMark` it belongs to the pinned
+  step rather than to the save: taken fresh when a step is pinned, cleared when one is retired.
+  A flag rather than a reading of `ui.gameSpeed`, because the dial ships at `1x` and the press
+  the card asks for is `1x` — there is no value to compare against, only an act.
 - `dismissed` — the player pressed Skip. Distinct from having seen everything: it also
   silences every deferred beat that has not fired yet.
 
@@ -488,7 +495,11 @@ to resume mid-effect beyond "which ability is waiting for a click."
 
 ## Normalization Requirements
 
-- Unknown language values must normalize to `de` unless explicitly `en`.
+- Unknown language values must normalize to `en` unless explicitly `de`. **English is what the
+  game ships in**, and the tutorial's first card is the toggle that changes it
+  ([11-tutorial.md](./11-tutorial.md#the-script)). Every save this build writes carries the
+  key, so a stored `de` survives; what falls through to the default is a save that never had
+  one.
 - `ui.gameSpeed` must be one of the speeds the dial currently offers; anything else normalizes
   to `DEFAULT_GAME_SPEED` (`1`), the speed the game ships at. Which speeds those are depends on
   `ui.playtest`, so `ui.playtest` is normalized **first**: a save written at `8x` loads at `8x`
@@ -525,13 +536,13 @@ to resume mid-effect beyond "which ability is waiting for a click."
 - `tutorial.seenStepIds` drops any id the step registry no longer carries, and keeps only
   values that are exactly `true` — the same rule `upgrades.purchased` follows. A
   `currentStepId` naming an unknown or already-retired step normalizes to `null`, and
-  `stepMark` normalizes to `null` with it.
-- **A save with no `tutorial` key at all and `meta.bestWaveReached > 0` loads with the ten
-  first-round steps already retired.** Every other absent key normalizes to the fresh default,
-  and here that default would teach the first round to a player who has been playing for a
-  week. The deferred beats are deliberately *not* silenced: a veteran who has never seen
-  Reclaim explained still benefits from that one. A keyless save that has never finished a
-  round is taught from step one, which is the honest answer for it.
+  `stepMark` and `stepReleased` normalize to `null`/`false` with it.
+- **A save with no `tutorial` key at all and `meta.bestWaveReached > 0` loads with the whole
+  tutorial script already retired** (`TUTORIAL_SCRIPT_STEP_IDS`). Every other absent key
+  normalizes to the fresh default, and here that default would teach the first round to a
+  player who has been playing for a week. The deferred beats are deliberately *not* silenced:
+  a veteran who has never seen Reclaim explained still benefits from that one. A keyless save
+  that has never finished a round is taught from step one, which is the honest answer for it.
 - `invaders`, `invaderDamage`, and `dahan` must be filled for every land ID.
 - `round.status` must be `running` or `ended`, and normalizes to `running` otherwise.
 - `round.blight` is clamped to `[0, round.blightThreshold]`.

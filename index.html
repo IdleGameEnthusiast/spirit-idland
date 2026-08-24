@@ -159,7 +159,7 @@
              the round - so putting them on separate screens made the player scroll between
              two halves of one thought. The strip takes no pointer events, so the lands
              underneath it stay clickable. -->
-        <div class="board-hud">
+        <div id="boardHud" class="board-hud">
           <div id="blightTile" class="board-hud-tile hud-blight">
             <h3 id="blightLabel">Ödnis</h3>
             <p id="blightValue" class="value">0 / 10</p>
@@ -181,7 +181,7 @@
                the lands underneath stay reachable. Both controls answer the same question
                the countdown does, which is why they sit directly beside it: whether the next
                wave arrives on its own, and when. -->
-          <div class="board-hud-tile hud-wave-controls">
+          <div id="waveControlsTile" class="board-hud-tile hud-wave-controls">
             <div class="wave-controls">
               <!-- The same switch the ability cards carry: what is being switched stands in
                    the text, whether it is on stands in the slider, and no word repeats it. -->
@@ -310,7 +310,7 @@
            player has already decided not to buy. Nothing added to the panel can push it
            down again. No panel chrome of its own - both buttons carry their own border, and
            the rail's gap is the separation. -->
-      <div class="round-controls">
+      <div id="roundControls" class="round-controls">
         <button id="startNextRoundBtn" class="primary-btn">Naechste Runde starten</button>
         <button type="button" id="autoRoundBtn" class="hud-btn auto-toggle" aria-pressed="false" hidden>
           <span id="autoRoundBtnText">Auto-Runde</span>
@@ -428,8 +428,10 @@
     Last in the body and fixed to the viewport, so it lies over every panel without any of
     them having to know it exists. The layer itself takes no pointer events and the spotlight
     is a ring of shadow around a hole, so the control a step is pointing at stays clickable
-    through it - which two of the ten steps require, because they advance on the player
-    actually pressing the thing.
+    through it - which the steps that advance on the player actually pressing something
+    require. What the rest of the page may take is decided the other way round, by the gate
+    in ui.js: while a script step is up, only the card and whatever that step named in its
+    `allows` list answers a click at all.
 
     Its position is written by ui.js from the step's semantic anchor. Nothing in engine/ knows
     any of the ids below.
