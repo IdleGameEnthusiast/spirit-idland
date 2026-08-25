@@ -818,11 +818,55 @@ button.reset {
   margin-left: 0;
 }
 
+/* The fold over the automated cards. A bar rather than a chip, and the full width of the rail,
+   because what it folds is the full width of the rail - the same shape and the same reasoning
+   as the legend's head. It carries no fill and no border: it is a handle on the bar below it,
+   not a control competing with the cards for a press. */
+.auto-fold {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  margin: 0.55rem 0 0;
+  padding: 0.2rem 0.15rem;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-1);
+  cursor: pointer;
+}
+
+/* Same trap the folded legend body falls into: `display: flex` here outranks the browser's own
+   rule for [hidden], so the button would stay on screen with nothing on Auto without this. */
+.auto-fold[hidden] { display: none; }
+
+.auto-fold:hover { color: var(--ink-0); }
+.auto-fold:focus-visible { outline: 2px solid #8ed3e6; outline-offset: 2px; }
+
+/* Open, the caret points down at the cards it is holding open; shut, it points right at the
+   cards it would give back. Same cue the shop's fold and the tier ladder use. */
+.auto-fold[aria-expanded="true"] .upgrade-fold-caret { transform: rotate(90deg); }
+
+/* The count, pushed hard right and dimmed: it is what the button will act on, not what the
+   button is called, so it reads as a footnote to the label rather than as a second label. */
+.auto-fold-tag {
+  margin-left: auto;
+  font-weight: 700;
+  opacity: 0.65;
+}
+
+/* With the fold above it the bar already has its gap, so it does not add a second one. */
 .ability-bar {
   display: grid;
   gap: 0.45rem;
   margin-top: 0.55rem;
 }
+
+.auto-fold:not([hidden]) + .ability-bar { margin-top: 0.15rem; }
 
 /* Three states, each readable without hovering: ready, cooling with a countdown, or armed
    and waiting for a land. The sweep sits behind the text, not over it. */
@@ -1244,6 +1288,67 @@ button.reset {
 }
 
 .ability-cast:disabled { cursor: default; }
+
+/* ---------- The folded card ----------
+
+   One line: the name, the cooldown sweep behind it, and the Auto switch. Nothing else.
+
+   The rule the whole fold is built on is that a folded card is a card nobody is deciding
+   anything about. Every reading it offered - the description, the countdown, the Focus price,
+   the Innate's tier and its next tier's price - answers a question the player has already
+   answered by switching it to Auto. So all of it goes, and what is left says only the two
+   things the fold cannot answer for you: which ability this is, and that it is still running.
+
+   None of it stops working. Focus and the tier are bought exactly as they were - by auto-buy,
+   which never looked at this bar, and by the player the moment the card is unfolded. This is a
+   fold over the *reading*, and no rule and no price is touched by it.
+
+   The card becomes a flex row so the name and the switch share one line. They come from two
+   different containers - the name from the head, the switch from the foot - and are the last
+   survivor of each, so the two containers are simply laid side by side rather than rebuilt.
+   The sweep is absolutely positioned and so is out of the flow entirely: it still washes
+   across the whole card, which is the one moving thing left on it. */
+.ability.is-tiered.is-collapsed,
+.ability.is-automated.is-collapsed {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* The description, and - on the Innate - the tier ladder that could be folded out under it.
+   The ladder prices tiers, which is a decision, and a folded card is not where decisions are
+   made. Its own fold flag is untouched: unfold the card and the ladder is however it was left. */
+.ability.is-collapsed > .ability-cast,
+.ability.is-collapsed > .tier-list { display: none; }
+
+/* Left: the name, alone. .ability-marks carries the Focus pill and the countdown - a price and
+   a reading - and both go with everything else. Nowrap plus an ellipsis rather than the head's
+   usual wrap, because the whole promise here is one line. */
+.ability.is-collapsed > .ability-head {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+  padding: 0.28rem 0 0.28rem 0.6rem;
+}
+
+.ability.is-collapsed .ability-marks { display: none; }
+
+.ability.is-collapsed .ability-name {
+  font-size: 0.82rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Right: the Auto switch, alone. The tier chip and the upgrade price are the foot's other two
+   children and both are decisions, so both go. */
+.ability.is-collapsed > .ability-foot {
+  flex: 0 0 auto;
+  padding: 0.28rem 0.6rem 0.28rem 0;
+}
+
+.ability.is-collapsed > .ability-foot > .ability-tier,
+.ability.is-collapsed > .ability-foot > .ability-unlock { display: none; }
 
 /* Keyboard focus lands on the cast button, but what is being cast is the card. Now that the
    button is only the description line, a ring drawn round it would read as text selected rather

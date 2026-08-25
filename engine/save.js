@@ -132,6 +132,12 @@ function createInitialState() {
       // Open by default, because the one player it exists for has not read it yet - and unlike
       // the auto-buy sheet, nothing in a round's start folds it back.
       legendCollapsed: false,
+      // Whether the ability bar's automated cards are folded down to a single line each.
+      // Disclosure like the two above, and the same kind of preference: it says how the player
+      // wants the bar read, not what the bar may do. Open by default - a card is worth reading
+      // before it is worth hiding - and it folds only the cards whose Auto switch is on, so
+      // the flag on its own hides nothing (see autoCastSwitchOn).
+      automatedCollapsed: false,
       // The playtest code, once redeemed. It sits with the other settings rather than in meta
       // because it is the same kind of thing: how the game is being read, not what has been
       // earned inside it. Nothing in the rules reads it - see the playtest section.
@@ -375,6 +381,8 @@ function normalizeState(raw) {
   // `=== true` rather than `!== false`, so a save written before the fold existed loads with
   // the legend open. That is the right default for the only save that can be missing the key.
   merged.ui.legendCollapsed = merged.ui.legendCollapsed === true;
+  // `=== true` for the same reason: a save written before the fold existed loads unfolded.
+  merged.ui.automatedCollapsed = merged.ui.automatedCollapsed === true;
   merged.ui.selectedLand = isLandId(merged.ui.selectedLand) ? merged.ui.selectedLand : null;
   merged.ui.defeatFx = normalizeDefeatFx(merged.ui.defeatFx);
   merged.ui.blightFx = normalizeBlightFx(merged.ui.blightFx);

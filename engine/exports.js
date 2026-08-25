@@ -297,6 +297,7 @@ const ENGINE_EXPORTS = {
   AUTO_CAST_UPGRADES,
   autoCastOwned,
   autoCastOn,
+  autoCastSwitchOn,
   setAutoCast,
   activeUpgradeTier,
   setAutoProceed,

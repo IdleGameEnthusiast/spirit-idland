@@ -47,6 +47,13 @@ const I18N = {
     // die Automatik drückt.
     autoCastLabel: "Auto",
     autoCastHint: "Diese Fähigkeit wirkt sich selbst. Aus: die Automatik bleibt gekauft, die Fähigkeit wird wieder von Hand gewirkt. Nichts wird zurückerstattet, keine Abklingzeit ändert sich.",
+    // Die Falte über der Leiste. Sie fasst genau die Karten zusammen, die der Schalter oben
+    // auf Auto gestellt hat - deshalb zählt das Kürzel sie mit: der Knopf sagt vorher, worauf
+    // er wirkt.
+    autoFoldLabel: "Automatik",
+    autoFoldTag: "{count} auf Auto",
+    autoFoldOpenHint: "Automatische Fähigkeiten auf eine Zeile einklappen: Name, Abklingbalken, Auto-Schalter. Fokus und Stufen laufen unverändert weiter.",
+    autoFoldShutHint: "Automatische Fähigkeiten wieder ausklappen.",
     speedLabel: "Tempo",
     speedOptionTitle: "Spieltempo {speed}x",
     speedPausedTitle: "Pause - die Zeit steht still",
@@ -741,6 +748,10 @@ const I18N = {
     autoRoundHint: "Let the next round start by itself. Off: the shop stays open until you start it.",
     autoCastLabel: "Auto",
     autoCastHint: "Let this ability cast itself. Off: the automation stays bought and the ability goes back to being cast by hand. Nothing is refunded and no cooldown changes.",
+    autoFoldLabel: "Automated",
+    autoFoldTag: "{count} on auto",
+    autoFoldOpenHint: "Fold the automated abilities down to one line: name, cooldown bar, Auto switch. Focus and tiers go on exactly as before.",
+    autoFoldShutHint: "Open the automated abilities again.",
     speedLabel: "Speed",
     speedOptionTitle: "Game speed {speed}x",
     speedPausedTitle: "Paused - time stands still",

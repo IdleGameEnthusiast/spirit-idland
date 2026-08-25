@@ -700,6 +700,73 @@ exists to prevent, reintroduced by the control meant to be harmless. On `click` 
 happens after the event has been delivered. The click is not swallowed either: this is an inline
 drawer, not a modal, and a click on the board is a click on the board.
 
+## The automated fold
+
+One button above the ability bar that folds every **automated** card down to a single line, and
+unfolds them again. Backed by `ui.automatedCollapsed`.
+
+### Why
+
+An automated ability is one the player has stopped pressing. Its card goes on saying what it
+does, at full height, in the part of the rail where height is scarcest — five kit cards plus a
+hand of power cards — and every reading on it has already been used up. The description, the
+countdown, the Focus price, the Innate's tier and the price of the next one all answer the same
+question, *what should I do with this card*, and throwing the Auto switch was the player
+answering it. Once four or five automations are owned, most of the bar is answers to a question
+nobody is still asking, in front of the two cards that do want a click.
+
+Folding the cards one at a time would be a second control on every card and a second thing to
+maintain per card. There is one decision here — *am I reading the automated cards or playing
+past them* — so there is one control.
+
+### Rules
+
+- **The button shows only while something is on Auto.** Its condition is at least one unlocked
+  kit ability with its Auto switch on. Nothing on Auto means nothing to fold, and it comes back
+  the moment a switch does.
+- **It prints the count it will act on** — `3 on auto` — so the label cannot promise a fold
+  over cards that are not there.
+- **The fold follows the Auto switch, not the purchase.** A card whose switch is off is a card
+  still being cast by hand, and it stays open however the fold is set. This is what makes the
+  fold safe to leave on: switching one ability back to manual brings its card straight back
+  without touching the fold. It reads the switch as the player sees it — ownership plus
+  `ui.autoCast`, not the round snapshot — so an automation bought mid-round folds at once
+  rather than at the next round.
+- **A folded card is one line, and the line carries three things**: the ability's **name**, the
+  **cooldown sweep** washing across the card behind it, and the **Auto switch**. That is the
+  whole face. Everything else goes:
+  - the description,
+  - the cooldown seconds and the ready/armed label,
+  - the Focus pill and its price,
+  - the Innate's tier chip, so its ladder cannot be folded out,
+  - the Innate's next-tier price.
+
+  Name and switch come from the card's head and foot respectively, so the folded card is those
+  two containers laid side by side rather than a third markup shape. The sweep is absolutely
+  positioned and stays out of that flow, which is what lets it keep washing across the whole
+  card — the one moving thing left on a folded card, and the reason "is it still running" needs
+  no words.
+- **The fold hides readings, never rules.** Focus and the Innate's tiers go on being bought
+  exactly as they were: by auto-buy, which never reads this bar at all, and by the player the
+  moment the card is unfolded. No price moves, no ladder resets, no cooldown changes. Whatever
+  the fold stops **showing**, it does not stop **doing**.
+- **A folded card still casts.** The bar's click handler takes the whole card, so a folded card
+  is a one-line cast surface rather than a dead one. The keyboard is the exception: the cast
+  button carried the focus ring and is one of the things folded away, so a folded card is cast
+  by pointer or not at all. Unfolding gives it back.
+- **The Innate's own tier fold is left alone.** Its chip is hidden, not switched: unfold the
+  card and the ladder is open or shut exactly as the player last left it.
+- No engine path writes `ui.automatedCollapsed` — like `ui.legendCollapsed`, only the player
+  folds it, and it survives rounds and reloads.
+
+### Where it is applied
+
+Per frame, in the ability bar's patch pass, on the same loop that ticks the Auto checkboxes —
+never at render time and **not in `abilityBarSignature`**. The switch states are deliberately
+outside that signature: folding them in would rebuild the bar under the pointer on every click
+of a switch. Writing the fold class on the frame the box is read means a click on one switch
+folds or unfolds its own card with nothing rebuilt.
+
 ## The tier list
 
 The ladder behind the tiered card's tier chip: every tier the ability has, the one it stands
@@ -1275,6 +1342,8 @@ four tiles to two, because a Blight meter narrower than its own label stops bein
   losing a second of the round. ✓
 - A player who wants to think between waves can have the game wait for them, and can see at
   a glance that it is waiting rather than broken. ✓
+- A player whose kit is mostly automated can fold those cards down to one line each and still
+  see, at a glance, which abilities are running and where each one is in its cooldown. ✓
 
 ## Implementation Notes
 

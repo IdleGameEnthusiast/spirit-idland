@@ -301,6 +301,18 @@
              player earns by fighting rather than by surviving, and nothing else on the page
              says so - least of all the purse, which only ever shows a total. -->
         <small id="energyHint" class="hint"></small>
+        <!-- The fold over the automated cards. Above the bar rather than on it: it acts on
+             every card at once, and a control that folds all five cannot live inside one of
+             them. It shows itself only while something is actually set to Auto - with nothing
+             automated there is nothing for it to fold - and it never touches a card whose Auto
+             switch is off. Folded, a card is one line: its name, the cooldown sweep behind it,
+             and the Auto switch. Nothing it stops showing it stops doing - Focus and the
+             Innate's tiers are bought exactly as before. -->
+        <button type="button" id="autoFoldBtn" class="auto-fold" aria-expanded="true" aria-controls="abilityBar" hidden>
+          <span class="upgrade-fold-caret" aria-hidden="true"></span>
+          <span id="autoFoldBtnText">Automatik</span>
+          <span id="autoFoldBtnTag" class="auto-fold-tag"></span>
+        </button>
         <div id="abilityBar" class="ability-bar"></div>
       </section>
 

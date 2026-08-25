@@ -79,6 +79,9 @@ const dom = {
   energySplit: document.getElementById("energySplit"),
   autoBuyBtn: document.getElementById("autoBuyBtn"),
   autoBuySheet: document.getElementById("autoBuySheet"),
+  autoFoldBtn: document.getElementById("autoFoldBtn"),
+  autoFoldBtnText: document.getElementById("autoFoldBtnText"),
+  autoFoldBtnTag: document.getElementById("autoFoldBtnTag"),
   abilityBar: document.getElementById("abilityBar"),
 
   mapTitle: document.getElementById("mapTitle"),
@@ -1605,6 +1608,71 @@ function renderPowerCard(state, cardId) {
   return card;
 }
 
+/* ---------- The fold over the automated cards (06-ui-contract.md#the-automated-fold) ----
+ *
+ * An automated ability is one the player has stopped pressing. The card goes on saying what it
+ * does, at full height, in the one part of the rail where height is scarcest - five kit cards
+ * plus a hand of power cards - and every reading it offers has already been used up: the
+ * description, the countdown, the Focus price, the Innate's tier and the price of the next one
+ * all answer questions the player answered by throwing that switch. So the bar gets one control
+ * that folds every such card down to a single line - the name, the cooldown sweep behind it,
+ * and the Auto switch.
+ *
+ * Three rules hold it together:
+ *
+ * - **It follows the Auto switch, not the purchase.** A card whose switch is off is a card
+ *   still being cast by hand, and it stays open however the fold is set. That is what makes
+ *   the fold safe to leave on: switching one ability back to manual brings its card straight
+ *   back without touching the fold.
+ * - **It folds the reading, never a rule.** Focus and the Innate's tiers go on being bought
+ *   exactly as they were - by auto-buy, which never looked at this bar, and by the player the
+ *   moment the card is unfolded. No price moves, no ladder resets, and the Innate's own tier
+ *   fold is left however it was set.
+ * - **The card still casts.** The click handler takes the whole card, so a folded card is a
+ *   one-line cast surface rather than a dead one. Only the keyboard loses the cast, since the
+ *   button that carried the focus ring is one of the things folded away.
+ *
+ * It is patched per frame rather than rebuilt, and lives outside abilityBarSignature entirely,
+ * for the same reason the Auto switches themselves do: folding in the switch states would
+ * rebuild the bar under the pointer on every click of one.
+ */
+
+// The cards the fold acts on - the kit abilities that are unlocked, own their automation, and
+// have it switched on. The count is what the button prints, so the label can never promise a
+// fold over cards that are not there.
+function automatedAbilityIds(state) {
+  return spiritAbilityIds(state).filter((id) => abilityIsUnlocked(state, id) && autoCastSwitchOn(state, id));
+}
+
+function automatedCollapsed(state) {
+  return state.ui.automatedCollapsed === true;
+}
+
+// The one writer, the way setLegendCollapsed and setAutoBuyOpen are: the caret, the cards'
+// class and the saved flag all read back off this rather than being set beside each other.
+function setAutomatedCollapsed(state, collapsed) {
+  state.ui.automatedCollapsed = collapsed === true;
+  updateUI(state);
+  persist();
+}
+
+// Per-frame, with no signature of its own: everything it reads - the count, the fold, the
+// language - is cheap, and two of the three are deliberately outside the bar's signature.
+function patchAutoFold(state) {
+  const t = locale(state);
+  const count = automatedAbilityIds(state).length;
+  // Nothing on Auto means nothing to fold, and a button that folds nothing is a button that
+  // looks broken. It comes back the moment a switch does.
+  dom.autoFoldBtn.hidden = count === 0;
+  if (count === 0) return;
+  const shut = automatedCollapsed(state);
+  dom.autoFoldBtn.setAttribute("aria-expanded", String(!shut));
+  dom.autoFoldBtn.setAttribute("aria-pressed", String(shut));
+  dom.autoFoldBtn.title = shut ? t.autoFoldShutHint : t.autoFoldOpenHint;
+  dom.autoFoldBtnText.textContent = t.autoFoldLabel;
+  dom.autoFoldBtnTag.textContent = template(t.autoFoldTag, { count });
+}
+
 function renderAbilityBar(state) {
   dom.abilityBar.innerHTML = "";
 
@@ -1674,8 +1742,16 @@ function patchAbilityBar(state) {
   // take the setting away at the moment it is most wanted.
   //
   // Ticked-ness is patched here rather than rebuilt, like every other per-frame value.
+  //
+  // The fold rides along here for the same reason: it is decided by these same boxes, so the
+  // class that folds a card is written on the frame the box that governs it is read, and a
+  // click on a switch folds or unfolds its own card without rebuilding anything.
+  const foldAutomated = automatedCollapsed(state);
   for (const box of dom.abilityBar.querySelectorAll("[data-auto-cast]")) {
-    box.checked = state.ui.autoCast[box.getAttribute("data-auto-cast")] !== false;
+    const on = state.ui.autoCast[box.getAttribute("data-auto-cast")] !== false;
+    box.checked = on;
+    const card = box.closest(".ability");
+    if (card) card.classList.toggle("is-collapsed", foldAutomated && on);
   }
 
   /* A card stays lit from the moment it lands until the moment it is first cast.
@@ -3336,6 +3412,9 @@ function updateUI(state) {
     renderCache.abilityBar = nextAbilitySig;
   }
   patchAbilityBar(state);
+  // After the bar too: the button's count is read off the same switches the patch above just
+  // wrote, and the two must never disagree about how many cards are on Auto.
+  patchAutoFold(state);
   // After the bar, never before: the reveal hands the bar a card to scroll to when it expires,
   // and on the frame a draw lands that node has only just been built.
   patchCardReveal(state);
@@ -3570,6 +3649,13 @@ document.addEventListener("click", (event) => {
   const target = event.target;
   if (dom.autoBuySheet.contains(target) || dom.autoBuyBtn.contains(target)) return;
   setAutoBuyOpen(state, false);
+});
+
+// The fold's own handler. It is a sibling of the bar rather than a child, so it is wired here
+// rather than caught by the bar's delegate - and deliberately so: a control that acts on every
+// card must not be reachable through the click path that casts one.
+dom.autoFoldBtn.addEventListener("click", () => {
+  setAutomatedCollapsed(state, !automatedCollapsed(state));
 });
 
 dom.abilityBar.addEventListener("click", (event) => {

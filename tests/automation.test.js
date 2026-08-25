@@ -410,6 +410,29 @@
     assert(engine.autoCastOn(state, "flash_floods"), "the next round's snapshot is what switches it on");
   });
 
+  /* The third predicate, and the one the ability bar's fold reads. It sits between the other
+   * two: ownership like autoCastOwned, the toggle like autoCastOn, and the round's snapshot
+   * like neither - because the fold follows the switch the player can see, and that switch is
+   * ticked from the moment the automation is bought.
+   * See 06-ui-contract.md#the-automated-fold. */
+  test("auto-cast switch: on the moment it is bought, off the moment it is unticked", () => {
+    const { state } = fullKit();
+
+    assert(!engine.autoCastSwitchOn(state, "flash_floods"), "unbought, there is no switch to be on");
+
+    // The purchase alone, without the round snapshot grantUpgrade also writes.
+    state.upgrades.purchased.auto_flash_floods = 1;
+
+    assert(engine.autoCastSwitchOn(state, "flash_floods"), "bought mid-round, the switch reads on at once");
+    assert(!engine.autoCastOn(state, "flash_floods"), "while the cast itself still waits for the next round");
+
+    engine.setAutoCast(state, "flash_floods", false);
+    assert(!engine.autoCastSwitchOn(state, "flash_floods"), "unticking it turns the switch off");
+    assert(engine.autoCastOwned(state, "flash_floods"), "without un-buying anything");
+
+    assert(!engine.autoCastSwitchOn(state, "summon_kraken"), "an ability with no automation has no switch");
+  });
+
   test("auto-cast toggle: an ability with no automation cannot be toggled at all", () => {
     const { state } = newGame();
 

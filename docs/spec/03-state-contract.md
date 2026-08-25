@@ -71,6 +71,7 @@ Define the canonical save shape for the round-based redesign.
     },
     "autoBuyOpen": false,
     "legendCollapsed": false,
+    "automatedCollapsed": false,
     "playtest": false,
     "defeatFx": null,
     "blightFx": null,
@@ -377,6 +378,13 @@ Fields the first draft of this contract did not have. Each earns its place:
   way across rounds and reloads. Normalised with `=== true`, so the one save that can be missing
   the key — one written before the fold existed — loads with the legend open. See
   [06-ui-contract.md](./06-ui-contract.md#the-legend).
+- **`ui.automatedCollapsed`** — whether the ability bar's automated cards are folded down to a
+  single line each. Disclosure like the two above, written only by the player, and
+  normalised with `=== true` for the same reason `ui.legendCollapsed` is. On its own it hides
+  nothing: the fold applies to a card only while that card's Auto switch is on, so the flag and
+  `ui.autoCast` are read together and switching an ability back to manual brings its card back
+  whatever this says. See
+  [06-ui-contract.md](./06-ui-contract.md#the-automated-fold).
 - **`ui.playtest`** — whether the playtest code has been redeemed, and with it the only thing
   in the state no rule reads: it widens the speed dial, reveals two buttons that hand out
   currency and one readout of the cycle's Fear, and nothing else in the engine branches on it.

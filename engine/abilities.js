@@ -1450,6 +1450,21 @@ function autoCastOn(state, abilityId) {
   return state.ui.autoCast[abilityId] !== false;
 }
 
+/* Whether the switch on the card is showing "on" right now - which is a different question
+ * from autoCastOn above, and the difference is the round snapshot. autoCastOn answers "does
+ * this cast itself this tick", so an automation bought mid-round reads false there until the
+ * next round picks it up. This answers "has the player set this ability to automatic", which
+ * is true from the moment the purchase draws its already-ticked switch.
+ *
+ * It exists for the fold over the automated cards (06-ui-contract.md#the-automated-fold):
+ * the fold follows the switch the player can see, not the snapshot behind it, or a card bought
+ * mid-round would sit expanded under a switch that says Auto.
+ */
+function autoCastSwitchOn(state, abilityId) {
+  if (!autoCastOwned(state, abilityId)) return false;
+  return state.ui.autoCast[abilityId] !== false;
+}
+
 // Unticking stops future casts and nothing else: no cooldown is reset, shortened or
 // lengthened, no cast is undone, nothing is refunded, and the upgrade is never un-bought.
 function setAutoCast(state, abilityId, on) {
