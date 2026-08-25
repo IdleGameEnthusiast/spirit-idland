@@ -818,16 +818,25 @@ button.reset {
   margin-left: 0;
 }
 
-/* The fold over the automated cards. A bar rather than a chip, and the full width of the rail,
-   because what it folds is the full width of the rail - the same shape and the same reasoning
-   as the legend's head. It carries no fill and no border: it is a handle on the bar below it,
-   not a control competing with the cards for a press. */
+/* The strip over the automated cards: a bar rather than a chip, and the full width of the rail,
+   because what it acts on is the full width of the rail - the same shape and the same reasoning
+   as the legend's head. It carries the margin the fold used to carry alone, and holds the fold
+   at its head with the master switch pushed to the far end. Neither carries a fill or a border:
+   they are handles on the bar below, not controls competing with the cards for a press. */
+.auto-fold-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.55rem 0 0;
+}
+
+.auto-fold-bar[hidden] { display: none; }
+
 .auto-fold {
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  width: 100%;
-  margin: 0.55rem 0 0;
+  margin: 0;
   padding: 0.2rem 0.15rem;
   border: 0;
   background: transparent;
@@ -840,24 +849,30 @@ button.reset {
   cursor: pointer;
 }
 
-/* Same trap the folded legend body falls into: `display: flex` here outranks the browser's own
-   rule for [hidden], so the button would stay on screen with nothing on Auto without this. */
-.auto-fold[hidden] { display: none; }
-
-.auto-fold:hover { color: var(--ink-0); }
+.auto-fold:hover:not(:disabled) { color: var(--ink-0); }
 .auto-fold:focus-visible { outline: 2px solid #8ed3e6; outline-offset: 2px; }
+
+/* Nothing on Auto: the fold has nothing to act on, so it dims and stops taking the click
+   rather than leaving the strip and dragging the master switch sideways with it. */
+.auto-fold:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 
 /* Open, the caret points down at the cards it is holding open; shut, it points right at the
    cards it would give back. Same cue the shop's fold and the tier ladder use. */
 .auto-fold[aria-expanded="true"] .upgrade-fold-caret { transform: rotate(90deg); }
 
-/* The count, pushed hard right and dimmed: it is what the button will act on, not what the
-   button is called, so it reads as a footnote to the label rather than as a second label. */
-.auto-fold-tag {
+/* The master switch, hard right and wearing the same shape as the switch on every card it
+   acts on - it is the same control, once, over all of them. Its count sits inside the label
+   where the fold's tag used to sit, so what the strip acts on is still readable in one glance. */
+.auto-fold-all {
+  position: relative;
   margin-left: auto;
-  font-weight: 700;
-  opacity: 0.65;
+  padding: 0.15rem 0.1rem;
 }
+
+.auto-fold-all:hover { color: var(--ink-0); }
 
 /* With the fold above it the bar already has its gap, so it does not add a second one. */
 .ability-bar {
@@ -866,7 +881,7 @@ button.reset {
   margin-top: 0.55rem;
 }
 
-.auto-fold:not([hidden]) + .ability-bar { margin-top: 0.15rem; }
+.auto-fold-bar:not([hidden]) + .ability-bar { margin-top: 0.15rem; }
 
 /* Three states, each readable without hovering: ready, cooling with a countdown, or armed
    and waiting for a land. The sweep sits behind the text, not over it. */

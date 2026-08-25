@@ -79,9 +79,12 @@ const dom = {
   energySplit: document.getElementById("energySplit"),
   autoBuyBtn: document.getElementById("autoBuyBtn"),
   autoBuySheet: document.getElementById("autoBuySheet"),
+  autoFoldBar: document.getElementById("autoFoldBar"),
   autoFoldBtn: document.getElementById("autoFoldBtn"),
   autoFoldBtnText: document.getElementById("autoFoldBtnText"),
-  autoFoldBtnTag: document.getElementById("autoFoldBtnTag"),
+  autoAllSwitch: document.getElementById("autoAllSwitch"),
+  autoAllBox: document.getElementById("autoAllBox"),
+  autoAllText: document.getElementById("autoAllText"),
   abilityBar: document.getElementById("abilityBar"),
 
   mapTitle: document.getElementById("mapTitle"),
@@ -1637,11 +1640,12 @@ function renderPowerCard(state, cardId) {
  * rebuild the bar under the pointer on every click of one.
  */
 
-// The cards the fold acts on - the kit abilities that are unlocked, own their automation, and
-// have it switched on. The count is what the button prints, so the label can never promise a
-// fold over cards that are not there.
+// The cards the fold acts on - the ones drawing an Auto switch that is on. The count is what
+// the master switch prints, so the label can never promise a flick over cards that are not
+// there. The set it is drawn from - every card drawing a switch at all - is what decides
+// whether the strip is on screen; see autoCastSwitchIds.
 function automatedAbilityIds(state) {
-  return spiritAbilityIds(state).filter((id) => abilityIsUnlocked(state, id) && autoCastSwitchOn(state, id));
+  return autoCastSwitchIds(state).filter((id) => autoCastSwitchOn(state, id));
 }
 
 function automatedCollapsed(state) {
@@ -1656,21 +1660,34 @@ function setAutomatedCollapsed(state, collapsed) {
   persist();
 }
 
-// Per-frame, with no signature of its own: everything it reads - the count, the fold, the
-// language - is cheap, and two of the three are deliberately outside the bar's signature.
+// Per-frame, with no signature of its own: everything it reads - the two counts, the fold, the
+// language - is cheap, and the switch states are deliberately outside the bar's signature.
 function patchAutoFold(state) {
   const t = locale(state);
+  // Two counts, and the difference is the whole of this strip's behaviour. `switches` is what
+  // is automatable - every card drawing an Auto switch - and decides whether the strip exists
+  // at all; `count` is how many of those are on, and is what both controls act on.
+  const switches = autoCastSwitchIds(state).length;
   const count = automatedAbilityIds(state).length;
-  // Nothing on Auto means nothing to fold, and a button that folds nothing is a button that
-  // looks broken. It comes back the moment a switch does.
-  dom.autoFoldBtn.hidden = count === 0;
-  if (count === 0) return;
+  // No card is drawing an Auto switch - nothing automated is unlocked yet, or a Reclaim took
+  // the purchases back - so there is nothing to fold and nothing to flick, and the strip stays
+  // away entirely. It returns with the first switch on the bar, whatever that switch is set to.
+  dom.autoFoldBar.hidden = switches === 0;
+  if (switches === 0) return;
   const shut = automatedCollapsed(state);
+  // Nothing on Auto means nothing to fold, and a button that folds nothing looks broken. Dead
+  // rather than gone, unlike before: the master switch is what turns those cards back on, and
+  // a fold that left the strip would move it out from under the pointer reaching for it.
+  dom.autoFoldBtn.disabled = count === 0;
   dom.autoFoldBtn.setAttribute("aria-expanded", String(!shut));
   dom.autoFoldBtn.setAttribute("aria-pressed", String(shut));
-  dom.autoFoldBtn.title = shut ? t.autoFoldShutHint : t.autoFoldOpenHint;
+  dom.autoFoldBtn.title = count === 0 ? t.autoFoldNoneHint : shut ? t.autoFoldShutHint : t.autoFoldOpenHint;
   dom.autoFoldBtnText.textContent = t.autoFoldLabel;
-  dom.autoFoldBtnTag.textContent = template(t.autoFoldTag, { count });
+  // On when anything is on, which is what makes the click read as "turn it all off" from any
+  // mixed state and "turn it all on" only from a strip where nothing is running.
+  dom.autoAllBox.checked = count > 0;
+  dom.autoAllText.textContent = template(t.autoFoldAllLabel, { count });
+  dom.autoAllSwitch.title = count > 0 ? t.autoFoldAllOffHint : t.autoFoldAllOnHint;
 }
 
 function renderAbilityBar(state) {
@@ -2011,15 +2028,17 @@ function renderShop(state) {
   // repeatables first, one-offs after. Splitting the passes keeps a maxed ladder from landing
   // under the "One-off" divider it has nothing to do with just because it sorted next to one.
   //
-  // Every row on the shelf is drawn, because every row on the shelf is buyable - the Presence
-  // lock that used to hide two of them is gone (see the note where upgradeNeedsPresence was).
-  // What Presence does to this list now shows up through `maxedId`: a granted automation reads
-  // as owned via upgradeTier, so it sinks into the sold-out fold and stays there across the wipe.
+  // Every row on the shelf is drawn, and every one of them is buyable. What Presence does to
+  // this list shows up twice: a granted automation reads as owned via upgradeTier, so it sinks
+  // into the sold-out fold and stays there across the wipe, and `shore_holds` is not on the
+  // shelf at all until `presence_shore_holds` is bought - board power is gated rather than
+  // granted (see the note above upgradeNeedsPresence).
   //
-  // `upgradeRevealed` is the one thing that keeps a row off the shelf entirely, and it is a
-  // reveal rather than a lock: the card-interval row waits for the first power card, because
-  // until then its text prices a drip the player has nothing to receive. Filtered here rather
-  // than drawn disabled - a locked row invites a click, and this one has nothing to explain.
+  // `upgradeRevealed` is the one thing that keeps a row off the shelf, and it answers both
+  // halves: the card-interval row waits for the first power card, because until then its text
+  // prices a drip the player has nothing to receive, and a gated row waits for its Presence
+  // row. Filtered here rather than drawn disabled - a dead row invites a click and can only
+  // apologise for being printed.
   const soldOutId = (id) => upgradeIsSoldOut(state, id);
   const shelf = UPGRADE_IDS.filter((id) => upgradeRevealed(state, id));
   const buyable = shelf.filter((id) => !soldOutId(id));
@@ -3656,6 +3675,17 @@ document.addEventListener("click", (event) => {
 // card must not be reachable through the click path that casts one.
 dom.autoFoldBtn.addEventListener("click", () => {
   setAutomatedCollapsed(state, !automatedCollapsed(state));
+});
+
+// The master switch, beside the fold and out of the bar's click path for the same reason. On
+// `change` rather than `click`: the label forwards a click on its text to the box, so a click
+// handler on the strip would arrive twice, and `change` is also what the keyboard sends. The
+// box's own new state is the instruction - patchAutoFold set it to "anything is on", so the
+// flick that unticks it means all off, and one from a strip with nothing running means all on.
+dom.autoAllBox.addEventListener("change", () => {
+  setAutoCastAll(state, dom.autoAllBox.checked === true);
+  updateUI(state);
+  persist();
 });
 
 dom.abilityBar.addEventListener("click", (event) => {

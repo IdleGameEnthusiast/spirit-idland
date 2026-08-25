@@ -7,7 +7,12 @@
  * Six properties, each deliberate and each asserted here: total denial measured against
  * Defense alone, denial beating BLIGHT_FLOOR_FRACTION, a plain reduction below the threshold,
  * expiry one wave after first use rather than at a wave boundary, any use spending the whole
- * layer, and each cast being its own layer with its own clock, drawn on oldest first. */
+ * layer, and each cast being its own layer with its own clock, drawn on oldest first.
+ *
+ * The fifth of those is the one rule in the game Fear can buy its way out of, and the last
+ * block here is about that: The Shore Holds, which docks a lapsing layer only the attack it
+ * actually stood against. Everything above that block runs without the row and must keep
+ * answering exactly as it did before it existed. */
 
 (function () {
   const {
@@ -21,8 +26,17 @@
     advance,
     clearBoard,
     setLand,
-    handCards
+    handCards,
+    grantUpgrade
   } = typeof require === "function" ? require("./harness.js") : window.SpiritTests;
+
+  // The round reads the Fear shop through its own snapshot, not through what is owned, so
+  // every Shore Holds test starts here: grantUpgrade writes both, which is the state a round
+  // started under the row is in. See shoreHoldsActive for why the snapshot is what counts.
+  const shoreHolds = (ctx) => {
+    grantUpgrade(ctx.state, "shore_holds");
+    return ctx;
+  };
 
   // The layers standing on a land, oldest first, and the deadline each one carries. Read off
   // the state rather than through an export, because the shape is half of what this file is
@@ -378,6 +392,225 @@
     for (const land of engine.LAND_IDS) {
       assert(engine.defenseInLand(state, land) >= 2, `land ${land} carries at least Defend 2`);
     }
+  });
+
+  /* ------------------------------------------------------------------ *
+   * The Shore Holds: what a lapsing layer gives back                     *
+   *                                                                      *
+   * docs/spec/05-progression.md#the-shore-holds. One Fear row, and the only one in the game
+   * that rewrites a rule rather than moving a number: a layer whose wave is up is docked the
+   * attack it stood against and keeps the rest, unstarted.
+   *
+   * Every test below runs the land through `holdLand`, because what is being measured is the
+   * refund and not the invader deck: waves go on resolving while these clocks run, and a wave
+   * that explored into the land under test would change the attack the layer is docked by.
+   * Pinning the board every second makes the gross exact on every tick that reads it.
+   * ------------------------------------------------------------------ */
+
+  // The land, held at exactly these invaders for this many seconds of game time - and the rest
+  // of the island held empty with it. Both halves matter: the wave that would have explored
+  // into the land under test is what makes the dock unpredictable, and the waves landing on the
+  // other seven are what would end the round on Blight before a three-wave clock has run out.
+  const holdLand = (ctx, landId, units, seconds) => {
+    for (let i = 0; i < seconds; i += 1) {
+      clearBoard(ctx.state);
+      setLand(ctx.state, landId, units, 0);
+      advance(ctx, 1);
+    }
+    return ctx;
+  };
+
+  const EXPLORER = { explorers: 1 };
+  const TOWN = { towns: 1 };
+  const CITY = { cities: 1 };
+  // One Explorer, one Town and one City: 1 + 2 + 3 = 6 gross, exactly a Nature's Resilience.
+  const SATURATED = { explorers: 1, towns: 1, cities: 1 };
+  // One second past the interval is one tick past it, since holdLand steps by the second.
+  const WAVE = engine.WAVE_INTERVAL_SECONDS;
+
+  test("shore: an unused point is docked nothing - Defend 6 that stood against 1 keeps 5", () => {
+    const ctx = shoreHolds(newGame());
+    clearBoard(ctx.state);
+    engine.addDefense(ctx.state, "5", 6);
+
+    holdLand(ctx, "5", EXPLORER, 1);
+    assertEqual(engine.landPressure(ctx.state, "5").blightPerSecond, 0, "denied while it stands");
+
+    holdLand(ctx, "5", EXPLORER, WAVE);
+    assertEqual(engine.defenseInLand(ctx.state, "5"), 5, "the wave took the 1 it met, not the 6");
+    // The land is still under attack, so the 5 does not go back to waiting - it starts its own
+    // wave in the same tick it was handed back. Waiting is what a *quiet* land buys it.
+    assertEqual(
+      deadlinesIn(ctx.state, "5")[0],
+      ctx.state.round.elapsedSeconds + WAVE,
+      "and its next wave starts here rather than on the clock it just came off"
+    );
+  });
+
+  test("shore: the same layer pays out over as many waves as the attack takes to eat it", () => {
+    const ctx = shoreHolds(newGame());
+    clearBoard(ctx.state);
+    // 2 gross against Defend 6: three waves of total denial rather than one.
+    engine.addDefense(ctx.state, "5", 6);
+
+    holdLand(ctx, "5", TOWN, WAVE + 1);
+    assertEqual(engine.defenseInLand(ctx.state, "5"), 4, "6 less the 2 it stood against");
+
+    holdLand(ctx, "5", TOWN, WAVE);
+    assertEqual(engine.defenseInLand(ctx.state, "5"), 2, "and again");
+    assertEqual(engine.landPressure(ctx.state, "5").blightPerSecond, 0, "still denying on the last of it");
+
+    holdLand(ctx, "5", TOWN, WAVE);
+    assertEqual(engine.defenseInLand(ctx.state, "5"), 0, "the third wave takes the rest");
+    assert(engine.landPressure(ctx.state, "5").blightPerSecond > 0, "and the land seeps again");
+  });
+
+  /* The cap the row cannot be argued past, and the reason it needs none.
+   *
+   * A point of Defend buys one wave interval of absorption at whatever rate the land is under,
+   * so the row is worth a multiple of the number printed on the card and never more: x6 on a
+   * land under 1 attack, and x1 - nothing at all - on a land under 6. */
+  test("shore: a layer meeting an attack as big as itself is still spent whole", () => {
+    const ctx = shoreHolds(newGame());
+    clearBoard(ctx.state);
+    engine.addDefense(ctx.state, "5", 6);
+
+    holdLand(ctx, "5", SATURATED, WAVE + 1);
+    assertEqual(engine.defenseInLand(ctx.state, "5"), 0, "nothing was unused, so nothing comes back");
+    assertDeepEqual(layersIn(ctx.state, "5"), [], "the layer is gone, not standing at zero");
+  });
+
+  /* Banking Defend through the quiet early waves is the strategy this row is supposed to
+   * reward, and it is worth exactly what it would have been worth cast late: the dock reads
+   * the attack the layer actually meets, so the bank cannot outrun the invaders' own growth. */
+  test("shore: banking early buys no more than casting late, because the dock reads the attack", () => {
+    const early = shoreHolds(newGame());
+    clearBoard(early.state);
+    engine.addDefense(early.state, "5", 6);
+    holdLand(early, "5", {}, WAVE * 3);
+    assertEqual(engine.defenseInLand(early.state, "5"), 6, "three quiet waves cost the bank nothing");
+    holdLand(early, "5", TOWN, WAVE + 1);
+
+    const late = shoreHolds(newGame());
+    clearBoard(late.state);
+    engine.addDefense(late.state, "5", 6);
+    holdLand(late, "5", TOWN, WAVE + 1);
+
+    assertEqual(engine.defenseInLand(early.state, "5"), 4, "the banked layer is docked the 2 it met");
+    assertEqual(
+      engine.defenseInLand(late.state, "5"),
+      engine.defenseInLand(early.state, "5"),
+      "which is exactly what casting it there would have bought"
+    );
+  });
+
+  /* The misreading this rule has to be written against.
+   *
+   * A layer covering its land entirely lets nothing through by construction, so a refund
+   * measured on what leaked would charge a fully denying layer nothing at all and Defense
+   * bought once would hold forever. Docked by what it stood against, it drains on schedule. */
+  test("shore: a fully denying layer is still docked, because the dock reads gross and not the leak", () => {
+    const ctx = shoreHolds(newGame());
+    clearBoard(ctx.state);
+    engine.addDefense(ctx.state, "5", 6);
+
+    holdLand(ctx, "5", TOWN, 1);
+    assertEqual(engine.landPressure(ctx.state, "5").net, 0, "not a point of damage is getting through");
+    assertEqual(ctx.state.round.blightByLand["5"] || 0, 0, "and no Blight has landed here");
+
+    holdLand(ctx, "5", TOWN, WAVE);
+    assertEqual(engine.defenseInLand(ctx.state, "5"), 4, "the layer is charged all the same");
+  });
+
+  test("shore: an attack that grows during the wave charges the layer what it grew to", () => {
+    const ctx = shoreHolds(newGame());
+    clearBoard(ctx.state);
+    engine.addDefense(ctx.state, "5", 6);
+
+    // Ten seconds against one Explorer, then the land fills up for the rest of the layer's wave.
+    holdLand(ctx, "5", EXPLORER, 10);
+    holdLand(ctx, "5", SATURATED, WAVE - 9);
+
+    assertEqual(engine.defenseInLand(ctx.state, "5"), 0,
+      "the largest reading over the layer's life is what it pays, not the one it started on");
+  });
+
+  test("shore: a stack is docked oldest first, and only the last layer drawn has anything left", () => {
+    const ctx = shoreHolds(newGame());
+    clearBoard(ctx.state);
+    // 3 gross against layers of 2 and 6: the 2 goes whole, the 6 is docked the 1 left over.
+    engine.addDefense(ctx.state, "5", 2);
+    engine.addDefense(ctx.state, "5", 6);
+
+    holdLand(ctx, "5", CITY, 1);
+    assertDeepEqual(deadlinesIn(ctx.state, "5").map(Boolean), [true, true], "both are covering the 3");
+
+    holdLand(ctx, "5", CITY, WAVE);
+    assertDeepEqual(amountsIn(ctx.state, "5"), [5], "the 2 is spent whole and the 6 keeps 5");
+  });
+
+  test("shore: a layer the attack never reached is untouched, exactly as it is without the row", () => {
+    const ctx = shoreHolds(newGame());
+    clearBoard(ctx.state);
+    engine.addDefense(ctx.state, "5", 2);
+    engine.addDefense(ctx.state, "5", 6);
+
+    holdLand(ctx, "5", EXPLORER, WAVE + 1);
+    assertDeepEqual(amountsIn(ctx.state, "5"), [1, 6],
+      "the 2 kept 1 of itself, and the 6 behind it was never drawn on at all");
+    assertDeepEqual(deadlinesIn(ctx.state, "5").map(Boolean), [true, false],
+      "and the untouched layer is still waiting, as it would be without the row");
+  });
+
+  test("shore: without the row nothing changes - the unused points still go", () => {
+    const ctx = newGame();
+    clearBoard(ctx.state);
+    engine.addDefense(ctx.state, "5", 6);
+
+    holdLand(ctx, "5", EXPLORER, WAVE + 1);
+    assertEqual(engine.defenseInLand(ctx.state, "5"), 0, "Defend 6 that cancelled 1 is gone with the 5");
+  });
+
+  /* A round cannot buy its way out of itself - the rule every mid-round reading of the Fear
+   * shop obeys (see activeUpgradeTier). Bought at 9/10 Blight this would otherwise hand back
+   * every layer standing on the island in the tick it was paid for. */
+  test("shore: bought mid-round, it holds nothing until the next round starts", () => {
+    const ctx = newGame();
+    clearBoard(ctx.state);
+    engine.addDefense(ctx.state, "5", 6);
+
+    ctx.state.meta.fear = 1e9;
+    ctx.state.presenceUpgrades.purchased.presence_shore_holds = 1;
+    assert(engine.purchaseUpgrade(ctx.state, "shore_holds"), "bought while the round runs");
+    assert(engine.upgradeTier(ctx.state, "shore_holds") > 0, "and owned");
+    assert(!engine.shoreHoldsActive(ctx.state), "but the round is not running under it");
+
+    holdLand(ctx, "5", EXPLORER, WAVE + 1);
+    assertEqual(engine.defenseInLand(ctx.state, "5"), 0, "so this round's Defense spends as it always did");
+
+    engine.endRound(ctx.state);
+    engine.startNextRound(ctx.state);
+    assert(engine.shoreHoldsActive(ctx.state), "and the next round is the one that holds");
+  });
+
+  test("shore: the detail line says which of the two rules is in force", () => {
+    const plain = newGame({ language: "en" });
+    clearBoard(plain.state);
+    setLand(plain.state, "5", EXPLORER, 0);
+    engine.addDefense(plain.state, "5", 6);
+    assert(
+      engine.pressureDetailText(plain.state, "5").indexOf("gives back") < 0,
+      "without the row the denied line promises nothing back"
+    );
+
+    const held = shoreHolds(newGame({ language: "en" }));
+    clearBoard(held.state);
+    setLand(held.state, "5", EXPLORER, 0);
+    engine.addDefense(held.state, "5", 6);
+    assert(
+      engine.pressureDetailText(held.state, "5").indexOf("gives back") >= 0,
+      "and with it the line says what happens to the surplus"
+    );
   });
 
   test("defense: eight casts on a quiet land bank Defense, and a small attack spends it one layer at a time", () => {

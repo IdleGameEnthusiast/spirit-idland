@@ -301,18 +301,33 @@
              player earns by fighting rather than by surviving, and nothing else on the page
              says so - least of all the purse, which only ever shows a total. -->
         <small id="energyHint" class="hint"></small>
-        <!-- The fold over the automated cards. Above the bar rather than on it: it acts on
-             every card at once, and a control that folds all five cannot live inside one of
-             them. It shows itself only while something is actually set to Auto - with nothing
-             automated there is nothing for it to fold - and it never touches a card whose Auto
-             switch is off. Folded, a card is one line: its name, the cooldown sweep behind it,
-             and the Auto switch. Nothing it stops showing it stops doing - Focus and the
-             Innate's tiers are bought exactly as before. -->
-        <button type="button" id="autoFoldBtn" class="auto-fold" aria-expanded="true" aria-controls="abilityBar" hidden>
-          <span class="upgrade-fold-caret" aria-hidden="true"></span>
-          <span id="autoFoldBtnText">Automatik</span>
-          <span id="autoFoldBtnTag" class="auto-fold-tag"></span>
-        </button>
+        <!-- The strip over the automated cards, holding the two controls that act on all of
+             them at once: the fold on the left, the master Auto switch on the right. Above the
+             bar rather than on it, because neither belongs inside one of the five cards it
+             acts on. The strip shows itself as soon as one card is drawing an Auto switch -
+             not once one is set to Auto - so the master switch is still there to turn them
+             back on after they have all been turned off; the fold beside it goes dead while
+             there is nothing folded rather than moving the switch by disappearing. With no
+             switch on the bar at all - nothing automated unlocked yet, or a Reclaim that took
+             the purchases back - the strip is away entirely.
+
+             The fold never touches a card whose Auto switch is off. Folded, a card is one
+             line: its name, the cooldown sweep behind it, and the Auto switch. Nothing it
+             stops showing it stops doing - Focus and the Innate's tiers are bought exactly as
+             before. The master switch flicks every one of those switches at once and does
+             nothing else: nothing is refunded, no automation is un-bought, and the count in
+             its label is what it will act on. -->
+        <div id="autoFoldBar" class="auto-fold-bar" hidden>
+          <button type="button" id="autoFoldBtn" class="auto-fold" aria-expanded="true" aria-controls="abilityBar">
+            <span class="upgrade-fold-caret" aria-hidden="true"></span>
+            <span id="autoFoldBtnText">Automatik</span>
+          </button>
+          <label id="autoAllSwitch" class="ability-auto auto-fold-all">
+            <input type="checkbox" id="autoAllBox">
+            <span id="autoAllText">AUTO (0)</span>
+            <span class="auto-switch" aria-hidden="true"></span>
+          </label>
+        </div>
         <div id="abilityBar" class="ability-bar"></div>
       </section>
 

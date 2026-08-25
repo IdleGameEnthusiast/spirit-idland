@@ -40,6 +40,11 @@ function createRoundCardsState() {
 // One shared deadline per land was the first shape and it was wrong: a second cast landing on a
 // land whose first cast was already lapsing died with it, so Defend 6 laid on top of a spent
 // Defend 2 was gone within the tick. See the note above defenseInLand.
+//
+// A layer touched by an attack also carries `facing`: the largest attack *rate* it has stood
+// against since its clock started. Nothing reads it unless The Shore Holds is owned, and then
+// it is the whole of that row - what a lapsing layer gives back is its amount less the attack
+// it actually met. It is 0 on a layer that has never been drawn on.
 function createDefenseByLand() {
   return createLandMap(() => []);
 }
@@ -50,7 +55,7 @@ function createDefenseByLand() {
 function normalizeDefenseLayers(raw, legacyExpiry) {
   if (typeof raw === "number" || typeof raw === "string") {
     const amount = Math.max(0, Math.floor(Number(raw) || 0));
-    return amount > 0 ? [{ amount, expiresAt: normalizeDefenseExpiresAt(legacyExpiry) }] : [];
+    return amount > 0 ? [{ amount, expiresAt: normalizeDefenseExpiresAt(legacyExpiry), facing: 0 }] : [];
   }
   if (!Array.isArray(raw)) return [];
 
@@ -59,7 +64,11 @@ function normalizeDefenseLayers(raw, legacyExpiry) {
     if (!entry || typeof entry !== "object") continue;
     const amount = Math.max(0, Math.floor(Number(entry.amount) || 0));
     if (amount <= 0) continue;
-    layers.push({ amount, expiresAt: normalizeDefenseExpiresAt(entry.expiresAt) });
+    // A save written before The Shore Holds existed carries no `facing`, and 0 is the right
+    // reading of that: a layer nothing has been measured against gives back all of itself.
+    // Clamped to the layer, so a corrupt figure cannot turn a refund negative.
+    const facing = Math.max(0, Math.min(amount, Number(entry.facing) || 0));
+    layers.push({ amount, expiresAt: normalizeDefenseExpiresAt(entry.expiresAt), facing });
   }
   return layers;
 }
@@ -458,7 +467,10 @@ function acceptPowerCard(state, cardId) {
  *    whether a cast was worth twenty seconds or one - a trap a HUD countdown teaches good
  *    players to exploit and never teaches new ones at all.
  *  - Any use spends the whole layer, which is what stops Defense from being a stat: Defend 6
- *    that cancelled 2 is gone with the 4 unused.
+ *    that cancelled 2 is gone with the 4 unused. **Until The Shore Holds is bought**, which is
+ *    the one rule here Fear can buy its way out of - see shoreHoldsActive and expireDefense.
+ *    Even then Defense is not a stat: what comes back is the surplus, the layer still lapses,
+ *    and a layer that met an attack as big as itself still goes entirely.
  *  - **Each cast is its own layer, with its own clock, and the attack draws on the oldest
  *    first.** This is the rule the other five hang off, and the one shared per-land deadline it
  *    replaced was a bug: a land behind a spent Defend 2 that then took Defend 6 lost all 8 on
@@ -488,20 +500,51 @@ function addDefense(state, landId, amount) {
   // Additive and uncapped for every reading that asks what this land is carrying, but stored as
   // its own layer: a cast landing on a land that is already lapsing must not inherit that
   // deadline, and must not hand the older layer a fresh one either.
-  state.round.defense[landId].push({ amount: gain, expiresAt: null });
+  state.round.defense[landId].push({ amount: gain, expiresAt: null, facing: 0 });
   return gain;
 }
 
-// Drops every layer whose wave is up, and returns whether anything is still standing. Run at
-// the top of a land's combat, before the pressure is read, so a lapsed layer cannot cancel one
-// more tick of damage on its way out.
+/* Drops every layer whose wave is up, and returns whether anything is still standing. Run at
+ * the top of a land's combat, before the pressure is read, so a lapsed layer cannot cancel one
+ * more tick of damage on its way out.
+ *
+ * With The Shore Holds owned a lapsing layer is not dropped but docked: it loses `facing`, the
+ * largest attack it stood against, and whatever is left goes back to waiting with a fresh
+ * clock and nothing measured against it. Defend 6 that stood against 1 comes out of its wave
+ * as Defend 5, unstarted.
+ *
+ * Docked by what it *stood against* and never by what got through, and the difference is the
+ * whole row: a layer covering its land entirely lets nothing through by construction, so a
+ * refund measured on the leak would never charge a fully denying layer anything at all and
+ * Defense bought once would hold forever.
+ */
 function expireDefense(state, landId) {
   const layers = defenseLayers(state, landId);
   if (layers.length === 0) return false;
 
   const now = state.round.elapsedSeconds;
-  const standing = layers.filter((layer) => layer.expiresAt === null || now < layer.expiresAt);
-  if (standing.length !== layers.length) state.round.defense[landId] = standing;
+  const keepsSurplus = shoreHoldsActive(state);
+  const standing = [];
+  let lapsed = false;
+
+  for (const layer of layers) {
+    if (layer.expiresAt === null || now < layer.expiresAt) {
+      standing.push(layer);
+      continue;
+    }
+    lapsed = true;
+    // The dock is rounded up rather than the refund down, which is the same arithmetic said
+    // the honest way round: gross is whole today, and if a fractional attack ever reaches
+    // here the layer pays the whole point rather than banking the remainder of one.
+    const kept = keepsSurplus ? layer.amount - Math.ceil(Math.max(0, layer.facing || 0)) : 0;
+    if (kept <= 0) continue;
+    layer.amount = kept;
+    layer.expiresAt = null;
+    layer.facing = 0;
+    standing.push(layer);
+  }
+
+  if (lapsed) state.round.defense[landId] = standing;
   return standing.length > 0;
 }
 
@@ -523,6 +566,14 @@ function markDefenseUsed(state, landId, gross) {
   for (const layer of defenseLayers(state, landId)) {
     if (drawn >= needed) break;
     if (layer.expiresAt === null) layer.expiresAt = deadline;
+    // What this layer is covering of the attack, which is all of it only for the layer the
+    // attack runs out on. Oldest-first, so the front of the stack is spent whole and the last
+    // layer drawn is the one with something left to give back. The largest reading over the
+    // layer's life is what sticks: an attack that grows during the wave charges the layer what
+    // it grew to, and one that shrinks does not un-spend what it already asked for. Only
+    // expireDefense reads it, and only with The Shore Holds owned.
+    const covered = Math.min(layer.amount, needed - drawn);
+    if (covered > (layer.facing || 0)) layer.facing = covered;
     drawn += layer.amount;
   }
 }

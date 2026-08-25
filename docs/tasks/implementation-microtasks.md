@@ -316,11 +316,13 @@ Blight floor means even a defended landing site contributes. Whether the remaini
 acceptable needs a fresh trace — the measured numbers in
 [04-economy-formulas.md](../spec/04-economy-formulas.md#measured-behaviour) predate all of it.
 
-### 4. Balance: the shop's first purchase
+### 4. Balance: the shop's first purchase — *dropped 2026-08-25*
 
-`dahan_reinforcement` costs 4 Fear against 1.05-1.75 earned per unattended round, so roughly
-three rounds for the first tier. Whether that is the right pace depends on item 2 — a tier
-that buys both defence and survival time may be worth more than three rounds even so.
+Never had a falsifiable question in it: which row a player opens with is the shop working, not
+a number to tune. Its arithmetic had also gone stale — `dahan_reinforcement` is 10 Fear now,
+not 4, and it is no longer the cheapest row on the shelf (`dahan_remember` opens at 1,
+`blight_resilience` at 3), so the inert opening it worried about closed on its own. What was
+worth keeping is covered by item 9 and by the general balancing pass in the Idea Inbox.
 
 ### 5. A fifth ability, delivered through the Presence shop — *redirected 2026-08-16*
 
@@ -1279,6 +1281,75 @@ promise is that the hurried waves visibly happened, and there is a speed past wh
 is a strobe and the player stops believing the waves were played. If it crosses that line the
 answer is a step back toward 20x, not a smaller share.
 
+### 26. The Shore Holds: unused Defend is no longer consumed — *built 2026-08-25*
+
+15 Presence unlocks a 1000-Fear row that rewrites one rule of Defense: a layer whose wave is up
+is **docked the attack it stood against and keeps the rest**, going back to waiting with its
+clock unstarted. Defend 6 that stood against 1 comes out of its wave as Defend 5. The rule lives
+in [10-power-cards.md](../spec/10-power-cards.md#the-shore-holds), the two prices in
+[05-progression.md](../spec/05-progression.md#the-shore-holds).
+
+**The design question that decided the whole thing: what "unused" means.** Defense in this
+engine is a *rate*, not a pool — `effective = gross - defense`, and a touched layer holds its
+full value for a whole wave interval. So "unused Defend is no longer consumed" had three
+readings, and only one of them is the row:
+
+| reading | result |
+| --- | --- |
+| drain per tick, like hit points | a **nerf** — 6 damage absorbed instead of a rate held for 20 s |
+| drain by what leaked through | **infinite** — total denial leaks nothing, so the layer is never charged |
+| drain by the gross it stood against | the row |
+
+The second is the one a careless implementation lands on, because it is a fair reading of the
+sentence. It is why `facing` records the *attack the layer met* and never the damage that got
+through, and why the acceptance list asserts both halves — a refund test alone passes with a
+rule that never charges at all.
+
+**Why it does not need a cap.** A point of Defend buys one wave interval of absorption at
+whatever rate the land is under, so the row is worth a multiple of the number printed on the
+card and never more — ×6 on a land under 1 attack, nothing at all on a land under 6. Two
+consequences fall out for free: banking Defend through the quiet waves buys exactly what casting
+it at depth would have (the dock reads the *current* attack, so the bank cannot outrun the
+invaders' growth), and shoving the whole island into one defended land raises that land's gross,
+so the pen drains faster the more is pushed into it.
+
+**Why 1000 Fear, double the dearest one-off in the shop.** The surplus it refunds is a surplus
+the player has to create by keeping lands empty, so it pays a playstyle rather than a purse: a
+hand-pushed run chasing a best wave makes it pay on every land it clears, and a run that lets
+stacks sit never sees a refund. Both figures come from a played cycle rather than from a curve,
+which makes them the two best-anchored numbers in the progression spec and still not balanced
+ones.
+
+**The machinery it brought back, narrowly.** `needsPresence` is the fourth gate this catalogue
+has carried, and the three before it were deleted. The argument that killed them was about
+*automations* — a Presence row that opened a click-saver and then charged Fear for it every
+cycle was strictly beaten by one that handed the click-saver over for good. It does not reach a
+row that changes the fight, and `presence_dahan_endure` had already written the surviving rule
+down: **Presence grants automations and gates board power.** Exactly one row carries the field,
+`tests/shop.test.js` asserts that, and an automation carrying it would be the mistake
+`presenceUnlock` died of.
+
+**What was deliberately left alone.**
+
+- **The cards' text.** *Nature's Resilience* and *Encompassing Defense* still print what they
+  lay. What happens to what they laid is the rule's business, and putting the row's wording on
+  two cards would make an upgrade read as a card change.
+- **The legend, for players who do not own the row.** Two sentences state the old rule as fact —
+  the denied detail line and the legend's Defend note — so both have a second version chosen
+  through `shoreHoldsActive`, which reads the round's snapshot. A player without the row reads
+  the rule that applies to them.
+- **`automation` as the whole of the one-off half.** `shore_holds` is a one-off in `waves`, so
+  that claim is now true in one direction only. The shelf heading survives because it names what
+  its rows do; the test that asserted both directions asserts the surviving one and names the
+  exception.
+
+**The figure to watch.** Which of the two Defense cards this makes the better buy. It refunds
+about three times as much per point on *Nature's Resilience* (6-point layers) as on *Encompassing
+Defense* (2-point layers), which may invert their current standing — a balance change to two
+cards wearing an upgrade's clothes.
+
+---
+
 ---
 
 ## Idea Inbox
@@ -1306,6 +1377,11 @@ is not a line down here.
   it converts a Dahan stack into Blight relief, a different axis, self-limiting via
   `BLIGHT_FLOOR_FRACTION`
 - check if Wash Away works correctly when a land holds more than 3 invaders
+- **a late-round ceiling for the kit**, bought with Presence and/or Fear: every ability is
+  bought once with round-local Energy and then stops growing, so a deep round runs the same
+  Innate and the same Wash Away it opened with. A permanent row that raises what a cast *does*
+  - not how often it fires, which Focus already sells - is the player-side counterpart to
+  item 6
 - give tokens for casting abilities, spendable to upgrade them (or route that through the
   Presence shop instead)
 
@@ -1338,8 +1414,6 @@ is not a line down here.
 - the Innate's three Focus ladders (item 18) are a first pass, unmeasured against a played
   round. The figure to watch is tier 3's opening rung at 25: it is the only rung in the game
   priced above an unlock, and it is only defensible because tier 2's investment usually pays it
-- Innate tiers 2 and 3 cut 50/250 -> 40/150; still unmeasured against a played round
-- Wash Away: cooldown cut 35 -> 30 beats; still 20 Energy to unlock, unchanged
 - the auto-buy Focus loop (item 19) is unplayed. Two figures to watch: whether
   `presence_river_deepens` at 5 lands too close to `presence_current_quickens` — the pair should
   not arrive on the same Reclaim, and this row is the one to move if they do — and whether

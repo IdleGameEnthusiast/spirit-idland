@@ -528,7 +528,11 @@
   const CAPABILITY_GATES = {
     presence_current_quickens: (state) => engine.abilityFocusUnlocked(state),
     presence_river_deepens: (state) => engine.autoBuyFocusUnlocked(state),
-    presence_dahan_endure: (state) => engine.dahanStrengthUnlocked(state)
+    presence_dahan_endure: (state) => engine.dahanStrengthUnlocked(state),
+    // The one gate that opens a Fear row rather than a capability read straight off the
+    // Presence side. Named by `upgradeGateOpen` for the same reason as the rest: it is the
+    // reader the game actually consults, so a row wired to nothing fails the second half.
+    presence_shore_holds: (state) => engine.upgradeGateOpen(state, "shore_holds")
   };
 
   /* The third kind of row, and the newest: one that neither grants a Fear row nor opens a

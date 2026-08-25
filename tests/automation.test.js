@@ -9,7 +9,7 @@
 
 (function () {
   const {
-    engine, test, assert, assertEqual, assertClose, newGame, advance,
+    engine, test, assert, assertEqual, assertClose, assertDeepEqual, newGame, advance,
     clearBoard, setLand, unlockAllAbilities, grantUpgrade, grantPresence
   } = typeof require === "function" ? require("./harness.js") : window.SpiritTests;
 
@@ -431,6 +431,63 @@
     assert(engine.autoCastOwned(state, "flash_floods"), "without un-buying anything");
 
     assert(!engine.autoCastSwitchOn(state, "summon_kraken"), "an ability with no automation has no switch");
+  });
+
+  /* The master switch over the bar (06-ui-contract.md#the-automated-fold). Two questions, and
+   * the set is the interesting one: it is exactly the switches the player can see, so the
+   * control can never move one that is not on screen to be seen moving. */
+  test("auto-cast master: the set is every switch actually drawn, and nothing else", () => {
+    const { state } = newGame();
+
+    assertDeepEqual(engine.autoCastSwitchIds(state), [], "a fresh round owns no automation");
+
+    grantUpgrade(state, "auto_bounty");
+    assertDeepEqual(
+      engine.autoCastSwitchIds(state),
+      [],
+      "and an automation on a locked ability draws no switch to flick"
+    );
+
+    unlockAllAbilities(state);
+    assertDeepEqual(engine.autoCastSwitchIds(state), ["rivers_bounty"], "unlocked, it is the one switch");
+
+    grantUpgrade(state, "auto_boon");
+    assertDeepEqual(
+      engine.autoCastSwitchIds(state),
+      ["boon_of_vigor", "rivers_bounty"],
+      "and the set follows kit order, not purchase order"
+    );
+  });
+
+  test("auto-cast master: one flick moves every switch, and un-buys nothing", () => {
+    const { state } = fullKit();
+    for (const upgradeId of ["auto_boon", "auto_bounty", "auto_innate", "auto_wash_away", "auto_flash_floods"]) {
+      grantUpgrade(state, upgradeId);
+    }
+    const ids = engine.autoCastSwitchIds(state);
+    assertEqual(ids.length, 5, "the whole kit is automated");
+
+    assertEqual(engine.setAutoCastAll(state, false), 5, "one flick reports the five it moved");
+    for (const abilityId of ids) {
+      assert(!engine.autoCastSwitchOn(state, abilityId), `${abilityId} is off`);
+      assert(engine.autoCastOwned(state, abilityId), "with its automation still bought");
+    }
+
+    // Back on from a mixed strip, which is the state the UI's toggle reads as "on".
+    engine.setAutoCast(state, "boon_of_vigor", true);
+    assertEqual(engine.setAutoCastAll(state, true), 5, "and the flick back moves the same five");
+    for (const abilityId of ids) {
+      assert(engine.autoCastSwitchOn(state, abilityId), `${abilityId} is on again`);
+    }
+  });
+
+  test("auto-cast master: with nothing automated it moves nothing and says so", () => {
+    const { state } = fullKit();
+
+    assertEqual(engine.setAutoCastAll(state, false), 0, "no switches, nothing moved");
+    for (const abilityId of Object.keys(engine.AUTO_CAST_UPGRADES)) {
+      assertEqual(state.ui.autoCast[abilityId], true, `${abilityId} keeps the switch it was born with`);
+    }
   });
 
   test("auto-cast toggle: an ability with no automation cannot be toggled at all", () => {

@@ -48,12 +48,16 @@ const I18N = {
     autoCastLabel: "Auto",
     autoCastHint: "Diese Fähigkeit wirkt sich selbst. Aus: die Automatik bleibt gekauft, die Fähigkeit wird wieder von Hand gewirkt. Nichts wird zurückerstattet, keine Abklingzeit ändert sich.",
     // Die Falte über der Leiste. Sie fasst genau die Karten zusammen, die der Schalter oben
-    // auf Auto gestellt hat - deshalb zählt das Kürzel sie mit: der Knopf sagt vorher, worauf
-    // er wirkt.
+    // auf Auto gestellt hat.
     autoFoldLabel: "Automatik",
-    autoFoldTag: "{count} auf Auto",
     autoFoldOpenHint: "Automatische Fähigkeiten auf eine Zeile einklappen: Name, Abklingbalken, Auto-Schalter. Fokus und Stufen laufen unverändert weiter.",
     autoFoldShutHint: "Automatische Fähigkeiten wieder ausklappen.",
+    autoFoldNoneHint: "Nichts steht auf Auto - es gibt nichts einzuklappen.",
+    // Der Hauptschalter daneben. Die Zahl ist dieselbe, die vorher als "x auf Auto" dastand -
+    // jetzt sagt sie, worauf der Schalter wirkt, statt nur, was die Falte einsammelt.
+    autoFoldAllLabel: "AUTO ({count})",
+    autoFoldAllOnHint: "Alle Automatiken einschalten.",
+    autoFoldAllOffHint: "Alle Automatiken ausschalten. Gekauft bleiben sie, die Fähigkeiten werden wieder von Hand gewirkt.",
     speedLabel: "Tempo",
     speedOptionTitle: "Spieltempo {speed}x",
     speedPausedTitle: "Pause - die Zeit steht still",
@@ -252,7 +256,11 @@ const I18N = {
       // Benannt gegen "Die Dahan erinnern sich" in der Furchtliste: dieselben Leute, das
       // zweite Verb. Erinnern ist, was sie schneller macht; ausharren ist, was sie stärker
       // macht - und die Zeile schaltet genau die Fortsetzung jener Zeile frei.
-      presence_dahan_endure: "Die Dahan halten stand"
+      presence_dahan_endure: "Die Dahan halten stand",
+      // Nach dem benannt, was die Zeile tut, statt nach Wasser wie die übrigen: Das Ufer ist
+      // die Linie, die hält, ohne sich zu verbrauchen. In beiden Läden neu - Flut, Fluss,
+      // Strömung, Quellwasser und tiefes Wasser sind schon vergeben.
+      presence_shore_holds: "Das Ufer hält"
     },
     presenceTexts: {
       presence_tide_returns: "Neue Wellen starten von jetzt an von selbst.",
@@ -262,7 +270,8 @@ const I18N = {
       presence_river_deepens: "Der Auto-Kauf setzt auch Fokus ein und senkt die Abklingzeiten von selbst. Unter \"Anpassen\" legst du fest, was zuerst gekauft wird.",
       presence_fear_remains: "Beginne jede Aszension mit {step} Furcht in der Bank je Stufe. Zählt nicht gegen den Präsenzgewinn.",
       presence_deep_water_comes: "Jede Stufe schickt mehr vom Rundenanfang in den Zeitraffer: die ersten {share}% deiner höchsten Welle mit {speed}x.",
-      presence_dahan_endure: "Schaltet eine Reihe neuer Furcht-Upgrades frei, mit denen die Dahan im Lauf einer Aszension neue Stärke finden."
+      presence_dahan_endure: "Schaltet eine Reihe neuer Furcht-Upgrades frei, mit denen die Dahan im Lauf einer Aszension neue Stärke finden.",
+      presence_shore_holds: "Schaltet ein Furcht-Upgrade frei: Ungenutzte Verteidigung wird nicht mehr verbraucht."
     },
     // Der Trenner für Namenslisten in Logzeilen - siehe die englische Fassung.
     listSeparator: ", ",
@@ -282,6 +291,8 @@ const I18N = {
     presenceCostLabel: "{cost} Präsenz",
     presenceOwnedBtn: "Freigeschaltet",
     presenceLockedBtn: "Noch nicht",
+    // Auf dem toten Knopf einer Furchtzeile, die auf ihre Präsenzzeile wartet. Nicht
+    // "Noch nicht" wie oben: Diese Zeile ist zu haben, nur nicht hier und nicht für Furcht.
     upgradeNames: {
       dahan_reinforcement: "Verstärkung der Dahan",
       blight_resilience: "Widerstand gegen Ödnis",
@@ -290,6 +301,7 @@ const I18N = {
       mounting_terror: "Wachsender Schrecken",
       high_water_mark: "Hochwassermarke",
       power_card_interval: "Die Insel erinnert sich früher",
+      shore_holds: "Das Ufer hält",
       dahan_remember: "Die Dahan erinnern sich",
       auto_boon: "Segen von selbst",
       auto_innate: "Angeborener Instinkt",
@@ -307,6 +319,7 @@ const I18N = {
       mounting_terror: "+10% Furcht für überstandene Wellen, pro Stufe.",
       high_water_mark: "Jede 10. Welle zahlt zusätzlich 10% ihrer eigenen Nummer als Furcht, pro Stufe. Welle 50 auf Stufe 3 bringt 15 dazu.",
       power_card_interval: "Der Abstand zwischen zwei Fähigkeitenkarten sinkt um 1 Welle, pro Stufe. Nur Rückfallebene - der Text der Zeile nennt die Abstände selbst.",
+      shore_holds: "Ungenutzte Verteidigung wird nicht mehr verbraucht. Vergeht ein Einsatz, zieht er nur den Angriff ab, gegen den er stand - der Rest bleibt liegen und wartet auf die nächste Welle.",
       dahan_remember: "Furcht, in die Erinnerung der Dahan gelegt - 100 je 1%. Sie schlagen früher dafür. Bei 100% schlagen sie doppelt so oft.",
       auto_boon: "Der Energieschub wirkt sich selbst, sobald er bereit ist.",
       auto_innate: "Die Permanente Fähigkeit wirkt sich selbst, sobald sie bereit ist - auf jeder Stufe, die du besitzt.",
@@ -449,6 +462,7 @@ const I18N = {
     // Eine Verteidigung, die den ganzen Angriff auffängt: kein Sickern, kein Verlust an Dahan.
     pressureDenied: "verteidigt - Verteidigung {defense} deckt {gross} Schaden",
     pressureDetailDenied: "{gross} Schaden gegen Verteidigung {defense}: nichts kommt durch. Jeder Einsatz vergeht eine Welle, nachdem er zum ersten Mal gewirkt hat.",
+    pressureDetailDeniedHeld: "{gross} Schaden gegen Verteidigung {defense}: nichts kommt durch. Eine Welle nach seiner ersten Wirkung gibt jeder Einsatz zurück, was er nicht gebraucht hat.",
     // Eine Verteidigung, die nur einen Teil auffängt - der Rest trifft das Gebiet als kleinerer Angriff.
     pressureDetailDefended: "{gross} Schaden - Verteidigung {defense} = {effective}, davon {defence} durch Dahan = {net}/s. +{rate}% Ödnis pro Sekunde, nächste in {eta}.",
     landDefenseLabel: "Verteidigung hier",
@@ -480,6 +494,10 @@ const I18N = {
     legendStrikeNote: "Alle {seconds}s schlagen alle Dahan zu, je {damage} Schaden, in jedem Gebiet mit Invasoren. Eine eigene Uhr, nicht die der Welle - deshalb zählt die Leiste oben zwei Zeiten.",
     legendDefendTerm: "Verteidigen",
     legendDefendNote: "Fängt so viel Angriff ab, wie sie groß ist. Deckt sie den ganzen Angriff, kommt gar keine Ödnis durch - als Einziges, denn sie schlägt auch die {floor}% oben. Jeder Einsatz vergeht eine Welle, nachdem er zum ersten Mal etwas bewirkt hat, und der älteste wird zuerst verbraucht - was ein Angriff nie gebraucht hat, wartet weiter.",
+    // Dieselbe Zeile, sobald "Das Ufer hält" gekauft ist - der letzte Satz stimmt dann nicht
+    // mehr. Zwei Fassungen statt einer, damit wer die Zeile nicht besitzt, die Regel liest,
+    // die für ihn gilt. Siehe legendRows in engine/text.js.
+    legendDefendNoteHeld: "Fängt so viel Angriff ab, wie sie groß ist. Deckt sie den ganzen Angriff, kommt gar keine Ödnis durch - als Einziges, denn sie schlägt auch die {floor}% oben. Jeder Einsatz vergeht eine Welle, nachdem er zum ersten Mal etwas bewirkt hat, und der älteste wird zuerst verbraucht - doch das Ufer hält: Beim Vergehen zieht er nur den Angriff ab, gegen den er stand, und was bleibt, wartet weiter.",
     legendBarsTerm: "Die Balken",
     legendBarsNote: "Zwei je Gebiet: die Ödnis, die sich zum nächsten Fleck füllt, und die Verluste der Dahan. Beide laufen weiter, auch wenn sich die Zahl noch nicht bewegt hat - erst der volle Balken kostet eine Figur. Der Ring auf einer Figur zeigt, wie viel Abwehrkraft ihr fehlt.",
     legendBuildNote: "Zuerst. Jedes Gebiet des Bau-Geländes, in dem Invasoren stehen, bekommt ein Dorf - oder eine Stadt, wenn dort schon mehr Dörfer als Städte sind. Leere Gebiete bauen nichts.",
@@ -572,6 +590,9 @@ const I18N = {
     shopDahanStrengthWait: "Erst am Rundenende: der Tausch leert einen Vorrat, mit dem die laufende Runde noch rechnet.",
     upgradeTooExpensive: "{upgrade} kostet {cost} Furcht. Du hast {fear}.",
     upgradeMaxed: "{upgrade} ist bereits auf der höchsten Stufe.",
+    // Die einzige Furchtzeile, die Präsenz voraussetzt. Nennt die Präsenzzeile beim Namen,
+    // denn das Einzige, was der Spieler hier braucht, ist zu wissen, wo er sie aufmacht.
+    upgradeNeedsPresence: "{upgrade} ist erst zu haben, wenn {presence} freigeschaltet ist.",
 
     /* ---------- Die Einführung (docs/spec/11-tutorial.md) ----------
      *
@@ -749,9 +770,12 @@ const I18N = {
     autoCastLabel: "Auto",
     autoCastHint: "Let this ability cast itself. Off: the automation stays bought and the ability goes back to being cast by hand. Nothing is refunded and no cooldown changes.",
     autoFoldLabel: "Automated",
-    autoFoldTag: "{count} on auto",
     autoFoldOpenHint: "Fold the automated abilities down to one line: name, cooldown bar, Auto switch. Focus and tiers go on exactly as before.",
     autoFoldShutHint: "Open the automated abilities again.",
+    autoFoldNoneHint: "Nothing is on Auto, so there is nothing to fold.",
+    autoFoldAllLabel: "AUTO ({count})",
+    autoFoldAllOnHint: "Switch every automation on.",
+    autoFoldAllOffHint: "Switch every automation off. They stay bought; the abilities go back to being cast by hand.",
     speedLabel: "Speed",
     speedOptionTitle: "Game speed {speed}x",
     speedPausedTitle: "Paused - time stands still",
@@ -924,7 +948,11 @@ const I18N = {
       // Named against "The Dahan Remember" in the Fear list: the same people, the second verb.
       // Remembering is what makes them faster; enduring is what makes them stronger - and this
       // row unlocks precisely the continuation of that row.
-      presence_dahan_endure: "The Dahan Endure"
+      presence_dahan_endure: "The Dahan Endure",
+      // Named for what the row does rather than for water like most of the list: the shore is
+      // the line that holds without being spent. New to both shops - tide, river, current,
+      // headwaters and deep water are all spoken for.
+      presence_shore_holds: "The Shore Holds"
     },
     presenceTexts: {
       presence_tide_returns: "New waves start themselves from now on.",
@@ -934,7 +962,8 @@ const I18N = {
       presence_river_deepens: "Auto-buy casts Focus too, cutting ability cooldowns on its own. \"Customize\" is where you say what it buys first.",
       presence_fear_remains: "Start every ascension with {step} Fear in the bank per rank. Does not count against the Presence gain.",
       presence_deep_water_comes: "Each tier fast-forwards more of the opening: the first {share}% of your highest wave at {speed}x.",
-      presence_dahan_endure: "Unlocks a run of new Fear upgrades, letting the Dahan find new strength over the course of an ascension."
+      presence_dahan_endure: "Unlocks a run of new Fear upgrades, letting the Dahan find new strength over the course of an ascension.",
+      presence_shore_holds: "Unlocks a Fear upgrade: unused Defend is no longer consumed."
     },
     // Says "for good", because that is the whole of what separates a Presence purchase from a
     // Fear one. {unlocks} is one row for two of the three grants and five for the other, joined
@@ -964,6 +993,8 @@ const I18N = {
     presenceCostLabel: "{cost} Presence",
     presenceOwnedBtn: "Unlocked",
     presenceLockedBtn: "Not yet",
+    // On the dead button of a Fear row waiting on its Presence row. Not "Not yet" like the
+    // line above: this row is for sale, just not here and not for Fear.
     upgradeNames: {
       dahan_reinforcement: "Dahan Reinforcement",
       blight_resilience: "Blight Resilience",
@@ -972,6 +1003,7 @@ const I18N = {
       mounting_terror: "Mounting Terror",
       high_water_mark: "High-Water Mark",
       power_card_interval: "The Island Remembers Sooner",
+      shore_holds: "The Shore Holds",
       dahan_remember:"The Dahan Remember",
       auto_boon: "Boon Unbidden",
       auto_innate: "Innate Instinct",
@@ -989,6 +1021,7 @@ const I18N = {
       mounting_terror: "+10% Fear from surviving waves, per tier.",
       high_water_mark: "Every 10th wave pays a bonus of 10% of its own number as Fear, per tier. Wave 50 at tier 3 pays 15 more.",
       power_card_interval: "The gap between two power cards shrinks by 1 wave, per tier. Fallback only - the row prints the intervals themselves.",
+      shore_holds: "Unused Defend is no longer consumed. A lapsing cast is docked only the attack it stood against; the rest stays on the land and waits for the next wave.",
       dahan_remember: "Fear poured into the memory of the Dahan, 100 for every 1% - they strike sooner for it. At 100% they strike twice as often.",
       auto_boon: "Boon of Vigor casts itself whenever it is ready.",
       auto_innate: "The Innate casts itself whenever it is ready, at whichever tier you own.",
@@ -1132,6 +1165,7 @@ const I18N = {
     // Defense that covered the whole attack: no seep, and no Dahan lost either.
     pressureDenied: "defended - Defend {defense} covers {gross} damage",
     pressureDetailDenied: "{gross} damage against Defend {defense}: nothing gets through. Each cast lapses one wave after the first moment it did anything.",
+    pressureDetailDeniedHeld: "{gross} damage against Defend {defense}: nothing gets through. One wave after it first did anything, each cast gives back what it never needed.",
     // Defense that covered part of it - what is left hits the land as a smaller attack.
     pressureDetailDefended: "{gross} damage - Defend {defense} = {effective}, less {defence} Dahan = {net}/s. +{rate}% Blight per second, next in {eta}.",
     landDefenseLabel: "Defense here",
@@ -1163,6 +1197,10 @@ const I18N = {
     legendStrikeNote: "Every {seconds}s all Dahan strike for {damage} each, in every land holding invaders. Its own clock, not the wave's - which is why the strip above counts two.",
     legendDefendTerm: "Defend",
     legendDefendNote: "Absorbs as much attack as it is worth. Cover the whole attack and no Blight gets through at all - the only thing that does, because it beats the {floor}% above. Each cast lapses one wave after the first moment it did anything, and the oldest is spent first - what an attack never needed keeps waiting.",
+    // The same line once The Shore Holds is bought, because the last clause stops being true
+    // of the layer that was spent. Two versions rather than one edit: a player who does not
+    // own the row should read the rule that applies to them. See legendRows in engine/text.js.
+    legendDefendNoteHeld: "Absorbs as much attack as it is worth. Cover the whole attack and no Blight gets through at all - the only thing that does, because it beats the {floor}% above. Each cast lapses one wave after the first moment it did anything, and the oldest is spent first - but the shore holds: a lapsing cast is docked only the attack it stood against, and what is left keeps waiting.",
     legendBarsTerm: "The bars",
     legendBarsNote: "Two per land: Blight filling toward the next splotch, and the Dahan's casualties. Both keep running while the count still reads the same - only a full bar costs a piece. The ring on a piece shows the health it has lost.",
     legendBuildNote: "First. Every land of the Build terrain holding invaders gains a Town - or a City if it already has more towns than cities. Empty lands build nothing.",
@@ -1255,6 +1293,9 @@ const I18N = {
     shopDahanStrengthWait: "Between rounds only: the trade empties a pool the running round is still counting on.",
     upgradeTooExpensive: "{upgrade} costs {cost} Fear. You have {fear}.",
     upgradeMaxed: "{upgrade} is already at its highest tier.",
+    // The only Fear row that asks for Presence first. It names the Presence row, because where
+    // to open it is the one thing the player needs from this line.
+    upgradeNeedsPresence: "{upgrade} is not for sale until {presence} is unlocked.",
 
     /* ---------- The tutorial (docs/spec/11-tutorial.md) ----------
      *

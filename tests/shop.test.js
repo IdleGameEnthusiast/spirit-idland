@@ -496,17 +496,29 @@
     );
   });
 
-  // The one-off half is the last group and nothing else, which is what lets the "Automation"
-  // heading replace the "One-off" divider that used to split the shelf.
-  test("shop: the automation group holds every one-off and only one-offs", () => {
+  /* The automation group is one-offs and nothing else, which is what let the "Automation"
+   * heading replace the "One-off" divider that used to split the shelf.
+   *
+   * Only one direction of that is still true. `shore_holds` is a one-off in the wave group -
+   * a rule bought once for the cycle, which is neither a ladder nor an automation - so the
+   * shelf's last group is no longer the whole of the one-off half. The heading survives
+   * because it names what its rows do rather than how they are bought, and a second one-off
+   * elsewhere costs it nothing.
+   */
+  test("shop: the automation group holds one-offs and nothing else", () => {
     for (const upgradeId of engine.UPGRADE_IDS) {
-      const oneOff = !engine.UPGRADES[upgradeId].repeatable;
-      assertEqual(
-        engine.upgradeGroup(upgradeId) === "automation",
-        oneOff,
-        `${upgradeId}: a one-off is an automation and an automation is a one-off`
+      if (engine.upgradeGroup(upgradeId) !== "automation") continue;
+      assert(
+        !engine.UPGRADES[upgradeId].repeatable,
+        `${upgradeId}: an automation is bought once or it is not an automation`
       );
     }
+  });
+
+  test("shop: the only one-off outside that group is the row that buys a rule", () => {
+    const strays = engine.UPGRADE_IDS.filter((id) =>
+      !engine.UPGRADES[id].repeatable && engine.upgradeGroup(id) !== "automation");
+    assertDeepEqual(strays, ["shore_holds"], "one exception, and it is named here on purpose");
   });
 
   test("i18n: every group is headed in both locales", () => {
@@ -533,18 +545,93 @@
     "auto_wash_away", "auto_buy_abilities", "auto_start_round"
   ];
 
-  // The rule that replaced two gates: nothing in the catalogue is locked. `auto_start_round` and
-  // `auto_buy_abilities` sat behind a Presence row - and before that behind maxing every other
-  // row - and both gates are gone, so a first cycle that saves the Fear can buy anything in the
-  // shop including the two that idle the game.
-  test("shop: every row in the catalogue is buyable on a fresh save", () => {
+  /* The rule that replaced two gates: no automation in the catalogue is locked.
+   * `auto_start_round` and `auto_buy_abilities` sat behind a Presence row - and before that
+   * behind maxing every other row - and both gates are gone, so a first cycle that saves the
+   * Fear can buy every automation in the shop including the two that idle the game.
+   *
+   * `shore_holds` is the one row Fear alone cannot reach, and the two tests are the pair worth
+   * reading together: a row that changes the board is gated, a row that saves clicks is not.
+   */
+  test("shop: every row but one is buyable on a fresh save", () => {
     const { state } = newGame();
     state.meta.fear = 1e9;
 
     for (const upgradeId of engine.UPGRADE_IDS) {
+      if (upgradeId === "shore_holds") continue;
       assert(engine.purchaseUpgrade(state, upgradeId), `${upgradeId} sells for Fear alone`);
       assert(engine.upgradeTier(state, upgradeId) > 0, `${upgradeId} is owned`);
     }
+  });
+
+  test("shop: exactly one row asks for Presence first, and it is board power", () => {
+    const gated = engine.UPGRADE_IDS.filter((id) => engine.upgradeNeedsPresence(id));
+    assertDeepEqual(gated, ["shore_holds"], "one row, named here so a second is a decision");
+    assertEqual(
+      engine.upgradeNeedsPresence("shore_holds"),
+      "presence_shore_holds",
+      "and it names the Presence row that opens it"
+    );
+    assert(
+      engine.upgradeGroup("shore_holds") !== "automation",
+      "an automation behind this gate would be the mistake presenceUnlock died of"
+    );
+  });
+
+  test("shop: the gated row refuses a purse that could pay ten times over", () => {
+    const { state } = newGame();
+    ownCards(state, "natures_resilience");
+    state.meta.fear = 1e9;
+
+    assert(!engine.upgradeGateOpen(state, "shore_holds"), "the Presence row is unbought");
+    assert(!engine.purchaseUpgrade(state, "shore_holds"), "so Fear alone buys nothing");
+    assertEqual(engine.upgradeTier(state, "shore_holds"), 0, "and the row stays unowned");
+    assertEqual(state.meta.fear, 1e9, "with nothing taken for the attempt");
+
+    grantPresence(state, "presence_shore_holds");
+    assert(engine.upgradeGateOpen(state, "shore_holds"), "the Presence row opens it");
+    assert(engine.purchaseUpgrade(state, "shore_holds"), "and then it sells like any row");
+    assertEqual(state.meta.fear, 1e9 - 1000, "for the dearest one-off in the catalogue");
+  });
+
+  /* The gate hides as well as refuses, which is the one direction the implication runs: the
+   * Fear shop says nothing about a row it cannot sell, and the Presence shop is where the row
+   * is advertised. The reveal keeps its own half - a card that lays Defense - and both halves
+   * have to be in hand before the row is printed. */
+  test("shop: the gated row is off the shelf until the Presence row is bought", () => {
+    const { state } = newGame();
+    ownCards(state, "natures_resilience");
+    state.meta.fear = 1e9;
+
+    assert(!engine.upgradeRevealed(state, "shore_holds"), "the Defense card alone prints nothing");
+    assert(
+      !engine.orderedUpgradeIds(state).includes("shore_holds"),
+      "and the shop list does not carry it"
+    );
+
+    grantPresence(state, "presence_shore_holds");
+    assert(engine.upgradeRevealed(state, "shore_holds"), "the Presence row is what puts it there");
+    assert(
+      engine.orderedUpgradeIds(state).includes("shore_holds"),
+      "and it takes its catalogue place"
+    );
+  });
+
+  test("shop: the gated row waits for a card that lays Defense, not for any card at all", () => {
+    const { state } = newGame();
+    grantPresence(state, "presence_shore_holds");
+    assert(!engine.upgradeRevealed(state, "shore_holds"), "no cards, no row");
+
+    ownCards(state, "accelerated_rot");
+    assert(!engine.upgradeRevealed(state, "shore_holds"), "and a card that lays none keeps it off");
+
+    ownCards(state, ["accelerated_rot", "encompassing_defense"]);
+    assert(engine.upgradeRevealed(state, "shore_holds"), "the Defense card is the second half");
+    assertDeepEqual(
+      engine.DEFEND_POWER_CARD_IDS,
+      ["natures_resilience", "encompassing_defense"],
+      "read off the cards' own effects rather than listed by hand"
+    );
   });
 
   test("shop: the two that idle the game cost their catalogue price, with no Presence in hand", () => {

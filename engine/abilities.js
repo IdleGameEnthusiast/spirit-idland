@@ -1473,6 +1473,30 @@ function setAutoCast(state, abilityId, on) {
   return state.ui.autoCast[abilityId];
 }
 
+/* ---------- The master switch (06-ui-contract.md#the-automated-fold) ----------
+ *
+ * Every ability that is drawing an Auto switch right now: unlocked, so it has a card with a
+ * foot to draw one in, and owning its automation, so there is a switch there at all. It is the
+ * set the bar's AUTO toggle counts and acts on, and the reason that toggle can never move a
+ * switch the player cannot see moving.
+ *
+ * Ownership rather than the round's snapshot, for the same reason autoCastSwitchOn reads it
+ * that way: an automation bought mid-round draws its switch immediately, and the master switch
+ * has to agree with the card underneath it or its count is a lie.
+ */
+function autoCastSwitchIds(state) {
+  return spiritAbilityIds(state).filter((id) => abilityIsUnlocked(state, id) && autoCastOwned(state, id));
+}
+
+// The whole bar at once, through the one writer rather than beside it, so a master flick and
+// five hand flicks leave exactly the same state behind. Returns how many switches it moved -
+// zero when nothing is automated yet, which is what lets the UI hide the bar entirely.
+function setAutoCastAll(state, on) {
+  const ids = autoCastSwitchIds(state);
+  for (const abilityId of ids) setAutoCast(state, abilityId, on === true);
+  return ids.length;
+}
+
 // The Boon fires itself once `auto_boon` is bought. It goes straight to the effect rather
 // than through triggerAbility: there is no target to arm, no refusal to report, and nothing
 // here should ever surface as a message. The cooldown is the same one a click would spend,

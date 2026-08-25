@@ -290,7 +290,8 @@ Every reading that asks what a land is carrying sums them.
   players to exploit and never teaches new ones at all. A duration started on first use gives
   every cast the same value.
 - **Any use spends the whole layer.** Defend 6 that cancelled 2 is gone with the 4 unused. That
-  is what stops Defense from being a stat.
+  is what stops Defense from being a stat. This is the one rule in the game Fear can buy its
+  way out of — see [The Shore Holds](#the-shore-holds) below.
 - **Each cast is its own layer, with its own clock, and the attack draws on the oldest first.**
   The first draft of this document had one pool and one deadline per land, and it was a bug: a
   cast landing on a land that was already lapsing died on the older cast's deadline. An Explorer
@@ -307,7 +308,8 @@ Everything else about it:
 
 ```txt
 scope           per land. `round.defense[land]`, a list of layers, cleared by startRound
-layer           `{ amount, expiresAt }`; expiresAt null until that layer first absorbs
+layer           `{ amount, expiresAt, facing }`; expiresAt null until that layer first absorbs
+facing          the largest gross that layer has stood against; 0 until it is drawn on
 stacking        additive, no cap. A cast appends a layer, it never merges into one
 drawn on        oldest layer first, as far as it takes to cover gross, and no further
 quiet land      no invaders means no use, so Defense waits indefinitely
@@ -315,6 +317,44 @@ pushed away     the Defense stays; it is on the land, not on the fight
 Dahan strike    unaffected. Defense cancels what invaders deal, not what Dahan deal
 Build/Discover  unaffected. Defense stops damage, never reinforcement
 ```
+
+### The Shore Holds
+
+One Fear row rewrites the fifth property, and it is the only row in the game that rewrites a
+rule rather than moving a number. With it owned, a layer whose wave is up is **docked the attack
+it stood against and keeps the rest**, going back to waiting with its clock unstarted:
+
+```txt
+on lapse, without the row:   the layer is dropped, unused points and all
+on lapse, with the row:      amount -= ceil(facing); dropped only if that reaches 0,
+                             otherwise expiresAt = null and facing = 0
+```
+
+Defend 6 that stood against 1 comes out of its wave as Defend 5. On a land still under attack
+the 5 starts its next wave in the same tick it was handed back; on a quiet land it waits.
+
+Four things this rule has to get right, and all four are the same decision:
+
+- **`facing` is what the layer stood against, never what leaked through.** A layer covering its
+  land entirely lets nothing through by construction, so a dock measured on the leak would
+  charge a fully denying layer nothing at all and Defense bought once would hold forever.
+- **It is the largest reading over the layer's life.** An attack that grows during the wave
+  charges the layer what it grew to; one that shrinks does not un-spend what it already asked
+  for.
+- **A stack is docked oldest first**, on the same split the attack was drawn on: layers ahead of
+  the last one are covering their whole amount and go whole, and only the layer the attack ran
+  out on has anything left to give back.
+- **The dock reads the attack the layer actually meets**, which is why banking needs no cap.
+  Defend banked through the quiet early waves is worth exactly what it would have been worth
+  cast late, and concentrating invaders onto one defended land raises that land's gross — the
+  pen drains faster the more is pushed into it.
+
+What it is worth: a point of Defend buys one `WAVE_INTERVAL_SECONDS` of absorption at whatever
+rate the land is under, rather than one wave at any rate at all. So the row is worth a multiple
+of the number printed on the card and never more — ×6 on a land under 1 attack, ×1 (nothing at
+all) on a land under 6 — and the surplus it refunds is a surplus the player has to create by
+keeping lands empty. It pays a playstyle rather than a purse. The catalogue entry, the price and
+the Presence row that opens it are in [05](./05-progression.md#the-shore-holds).
 
 **Push destinations** now read Defense. The open-ground ranking in
 [04](./04-economy-formulas.md#pushing) becomes: a land holding **Dahan and Defense**, then
@@ -611,6 +651,11 @@ playing rather than by shopping, and owned cards survive Reclaim — `ascend` wi
 `upgrades.purchased` and never touches `powerCards.owned` — so a row revealed once stays
 revealed. An unknown `revealedBy` key reveals rather than hides, so a catalogue typo shows a
 row that meant to wait instead of deleting one from the shop.
+
+The one thing `upgradeRevealed` answers besides `revealedBy` is the Presence gate, and the
+implication runs one way: a gate hides as well as refuses, a reveal still refuses nothing. That
+is `shore_holds` below, not this row — see
+[05-progression.md](./05-progression.md#the-shore-holds).
 
 ## State
 

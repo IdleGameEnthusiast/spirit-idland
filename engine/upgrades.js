@@ -410,10 +410,18 @@ function orderedUpgradeIds(state) {
  * `powerCards.owned` - so a row revealed once stays revealed for good.
  */
 const UPGRADE_REVEALS = {
-  power_card_owned: (state) => ownedPowerCardIds(state).length > 0
+  power_card_owned: (state) => ownedPowerCardIds(state).length > 0,
+  // The Shore Holds prices what unused Defense does, which is nothing at all to a player who
+  // has never laid any. Read off DEFEND_POWER_CARD_IDS rather than a hand-written pair, so a
+  // card that grows a defend step reveals the row without this line being touched.
+  defend_card_owned: (state) => ownedPowerCardIds(state).some((id) => DEFEND_POWER_CARD_IDS.includes(id))
 };
 
 function upgradeRevealed(state, upgradeId) {
+  // A shut gate hides too. The row is not on the shelf until the Presence row that opens it is
+  // bought - see the note above upgradeNeedsPresence for why the implication runs this way and
+  // only this way.
+  if (!upgradeGateOpen(state, upgradeId)) return false;
   const key = (UPGRADES[upgradeId] || {}).revealedBy;
   if (!key) return true;
   const test = UPGRADE_REVEALS[key];
@@ -448,22 +456,63 @@ function upgradeMaxTier(state, upgradeId) {
   return Number.isFinite(record.maxTier) ? record.maxTier : Infinity;
 }
 
-/* ---------- No row is locked any more ----------
+/* ---------- One row is gated, and only one ----------
  *
- * `upgradePresenceUnlock` and `upgradeNeedsPresence` lived here, and with them the rule that
- * `auto_start_round` and `auto_buy_abilities` could not be bought until a Presence row opened
- * them. A Presence row *grants* an automation now (see PRESENCE_UPGRADES), so the row that
- * used to open those two buys them outright and a lock in front of a price nobody pays twice
- * is nothing but a dead button. Every row in the Fear catalogue is buyable at its listed price
- * from the first round of the first cycle.
+ * Three gates died here and none of them is coming back on the terms it had. First
+ * `gatedUpgradesUnlocked`, which refused two automations until every other row was maxed - a
+ * test for a state that never arrives, since the Fear catalogue does not finish. Then
+ * `presenceUnlock`, which asked for an ascension first and then asked for the Fear again every
+ * cycle after. Deleted across the three: GATED_UPGRADE_IDS, upgradeIsLocked,
+ * upgradeRequiredForGate, `requiredForGate`, upgradeIsSoftCapped, `presenceUnlock`.
  *
- * That is the third gate this catalogue has shed, and they failed the same way. First
- * `gatedUpgradesUnlocked`, which refused the two until every other row was maxed - a test for
- * a state that never arrives, since the Fear catalogue does not finish. Then `presenceUnlock`,
- * which asked for an ascension first and then asked for the Fear again every cycle after.
- * Deleted across the three: GATED_UPGRADE_IDS, upgradeIsLocked, upgradeRequiredForGate,
- * `requiredForGate`, upgradeIsSoftCapped, `presenceUnlock`, and the two functions above.
+ * `needsPresence` is the fourth, and it is narrow on purpose. What killed `presenceUnlock` was
+ * an argument about *automations*: a Presence row that opened a click-saver, and then charged
+ * Fear for it again every cycle, was strictly beaten by a Presence row that handed the same
+ * click-saver over for good. That argument does not reach a row that changes the fight.
+ * PRESENCE_UPGRADES writes the surviving rule down: **Presence grants automations and gates
+ * board power.** A row that saves clicks is handed over for good; a row that changes what
+ * happens on the board is unlocked once and paid for in Fear, every cycle, like everything
+ * else the Fear shop sells.
+ *
+ * So exactly one row carries `needsPresence` - `shore_holds`, whose Presence half is
+ * `presence_shore_holds` - and `presence_dahan_endure` gates the other piece of board power
+ * through a claim rather than through this. If a third case appears, the question to ask is
+ * the one above: does it save clicks, or does it change the board? Only the second answer is
+ * allowed through here, and an automation carrying this field is a content bug.
+ *
+ * A gate implies a reveal, and a reveal implies no gate. `upgradeGateOpen` refuses a purchase
+ * *and* keeps the row off the shelf - `upgradeRevealed` reads it first - while `upgradeRevealed`
+ * on its own decides whether a row is printed and can refuse nothing. The implication runs one
+ * way on purpose: a gated row the player cannot buy for a currency the Fear shop does not even
+ * spend was a dead row wearing a note, and the note was the shop apologising for printing it.
+ * So `shore_holds` waits for both halves - a Defense card owned, and `presence_shore_holds`
+ * bought - and until then the Fear shop says nothing about it at all. The Presence shop is
+ * where it is advertised, which is where it is bought.
+ *
+ * `purchaseUpgrade` still asks this directly rather than trusting the render: the refusal is
+ * the rule, and hiding the row is the shop's telling of it.
  */
+function upgradeNeedsPresence(upgradeId) {
+  return (UPGRADES[upgradeId] || {}).needsPresence || null;
+}
+
+// Open for every row that names no Presence row, which is all of them but one.
+function upgradeGateOpen(state, upgradeId) {
+  const presenceId = upgradeNeedsPresence(upgradeId);
+  return !presenceId || presenceUpgradeOwned(state, presenceId);
+}
+
+/* Whether the round in progress is giving unused Defense back - `shore_holds`, read the way
+ * every mid-round reading of a Fear row is read.
+ *
+ * Through the snapshot rather than through `upgradeTier`, so the rule obeys the one every
+ * other row obeys: a round cannot buy its way out of itself (see activeUpgradeTier). Bought at
+ * 9/10 Blight, this would otherwise hand back every layer standing on the island in the tick
+ * it was paid for.
+ */
+function shoreHoldsActive(state) {
+  return activeUpgradeTier(state, "shore_holds") > 0;
+}
 
 // The 1.6 curve unless the row names its own. A `costGrowth` of 1 is what makes a row a pool
 // rather than a ladder (see dahan_remember): every unit costs what the first one did.
@@ -745,6 +794,17 @@ function purchaseUpgrade(state, upgradeId, count) {
   const t = locale(state);
   const record = UPGRADES[upgradeId];
   if (!record) return false;
+
+  // Before "maxed" and before the price, like the locked check on the Presence side: a gated
+  // row has no useful answer to either question yet. The shop draws the button dead, and this
+  // is the same refusal for every path that does not go through the shop.
+  if (!upgradeGateOpen(state, upgradeId)) {
+    addLog(state, template(t.upgradeNeedsPresence, {
+      upgrade: upgradeName(state, upgradeId),
+      presence: presenceUpgradeName(state, upgradeNeedsPresence(upgradeId))
+    }));
+    return false;
+  }
 
   // No check on the round's status. The shop is always open now that Auto Start Round can
   // remove the pause it used to live in - what keeps a round from buying its own way out is

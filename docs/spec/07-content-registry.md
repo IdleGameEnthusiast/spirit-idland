@@ -199,16 +199,22 @@ shared damage rule, and the shared push rule.
 }
 ```
 
+Two optional fields, both carried by `shore_holds` and between them by nobody else:
+**`revealedBy`** names a predicate in `UPGRADE_REVEALS` and decides whether the row is *printed*;
+**`needsPresence`** names a Presence row and decides whether the row may be *bought*. A row may
+carry either, both, or neither, and they are never interchangeable — see
+[05-progression.md](./05-progression.md#what-presence-grants-and-what-it-gates).
+
 ### The four groups
 
 Every row names a **`group`**, and `UPGRADE_GROUP_IDS` puts the groups in shelf order:
 
 | Group | Heading | What it holds |
 | --- | --- | --- |
-| `waves` | *Wellenfortschritt* / Wave progression | `headwaters`, `blight_resilience`, `power_card_interval` — what buys a deeper round: the Energy it opens with, the Blight it survives, how soon the next card arrives |
+| `waves` | *Wellenfortschritt* / Wave progression | `headwaters`, `blight_resilience`, `power_card_interval`, `shore_holds` — what buys a deeper round: the Energy it opens with, the Blight it survives, how soon the next card arrives, and what its Defense keeps |
 | `fear` | *Furchtquellen* / Fear generators | `rising_dread`, `mounting_terror`, `high_water_mark` — what buys a richer round |
 | `dahan` | *Die Dahan* / The Dahan | `dahan_reinforcement`, `dahan_remember` — more defenders, and a faster strike |
-| `automation` | *Automatisierung* / Automation | every one-off, and nothing else |
+| `automation` | *Automatisierung* / Automation | one-offs, and nothing else — but no longer *every* one-off, see below |
 
 Two rules hold this together, and both are checked in `tests/shop.test.js`:
 
@@ -216,9 +222,13 @@ Two rules hold this together, and both are checked in `tests/shop.test.js`:
   heads each run with the group it shares (see
   [06-ui-contract.md](./06-ui-contract.md#required-screen-sections)), so a row that sorted away from its own
   kind would print its heading twice. The catalogue order *is* the shelf order, as it always was
-- **`automation` is exactly the one-off half.** It is last, and every row in it is
-  non-`repeatable`, which is what lets its heading replace the lone "One-off" divider that used
-  to split the shelf by how a row is bought rather than by what it buys
+- **`automation` holds one-offs and nothing else.** It is last, and every row in it is
+  non-`repeatable`, which is what let its heading replace the lone "One-off" divider that used
+  to split the shelf by how a row is bought rather than by what it buys. Only that direction is
+  still true: `shore_holds` is a one-off in `waves` — a rule bought once for the cycle, which
+  is neither a ladder nor an automation — so the last group is no longer the whole of the
+  one-off half. The heading survives because it names what its rows *do*. `tests/shop.test.js`
+  names the exception, so a second one is a decision rather than a drift
 
 `upgradeGroup` is the reader, and it answers `automation` for a row that names no group — a new
 row landing among the one-offs is a smaller error than one landing anywhere else.
@@ -239,13 +249,25 @@ table and cost-curve note.
   Each tier shortens the gap between power-card draws by one wave, 20 at tier 0 down to 10 at
   tier 10; the first draw stays at wave 25. See
   [10-power-cards.md](./10-power-cards.md#the-fear-row) for the cost table and the honest note
-  that its rungs are lumpy against a 70-wave round. It is also the catalogue's only row with a
-  **`revealedBy`**: `"power_card_owned"` keeps it off the shop list until the player owns a
+  that its rungs are lumpy against a 70-wave round. It was the catalogue's first row with a
+  **`revealedBy`** and is one of two: `"power_card_owned"` keeps it off the shop list until the player owns a
   first power card, since until then its text prices a drip they have nothing to receive. A
   reveal is not a lock — `upgradeRevealed` decides whether the row is printed and nothing
   else, `purchaseUpgrade` never consults it, and `orderedUpgradeIds` simply leaves an
   unrevealed row out of both halves. See
   [10-power-cards.md](./10-power-cards.md#it-is-not-on-the-shelf-until-the-first-card-is-bought).
+- `shore_holds` — *Das Ufer hält* / The Shore Holds, one-off, `baseCost` 1000, group `waves`.
+  Unused Defend is no longer consumed: a Defense layer whose wave is up is docked the attack it
+  stood against and keeps the rest. See
+  [10-power-cards.md](./10-power-cards.md#the-shore-holds) for the rule and
+  [05-progression.md](./05-progression.md#the-shore-holds) for the two prices. It is the only
+  row in the catalogue carrying both a **`revealedBy`** and a **`needsPresence`**:
+  `"defend_card_owned"` keeps it off the shelf until a card that lays Defense is owned (read off
+  `DEFEND_POWER_CARD_IDS`, which is derived from the cards' own `effects` rather than listed by
+  hand), and `"presence_shore_holds"` refuses the purchase — and hides the row too — until that
+  Presence row is bought. The implication runs one way and only one: a gate hides as well as
+  refuses (`upgradeRevealed` reads `upgradeGateOpen` first), a reveal refuses nothing. Both
+  halves have to be in hand before the row is printed.
 - `rising_dread` — repeatable, max tier 10, +10% Fear from defeated invaders per tier.
   `baseCost` 6.
 - `mounting_terror` — repeatable, max tier 10, +10% Fear from surviving waves per tier.
@@ -451,9 +473,13 @@ row without it is a one-off whatever else the record says — see
 | `presence_current_quickens` — *Die Strömung eilt* / The Current Quickens | unlocks Focus directly — no Fear row, `abilityFocusUnlocked` reads it | 5 |
 | `presence_river_deepens` — *Der Fluss gräbt tiefer* / The River Runs Deeper | opens auto-buy's top rung — no Fear row, `autoBuyFocusUnlocked` reads it | 5 |
 | `presence_dahan_endure` — *Die Dahan halten stand* / The Dahan Endure | permits the claim on a full `dahan_remember` — no Fear row, `dahanStrengthUnlocked` reads it. **Carries `locked: true`: drawn, but not for sale** — see [05-progression.md](./05-progression.md#the-row-is-currently-locked) | 8 |
+| `presence_shore_holds` — *Das Ufer hält* / The Shore Holds | opens the `shore_holds` Fear row — the one row in the catalogue that gates a Fear row rather than granting or replacing one, read through `upgradeGateOpen` | 15 |
 
-None has a Fear row to name itself after and none carries `grants`; they are the rows in the
-catalogue that touch the board through what they open rather than through a Fear row.
+None carries `grants`; they are the rows in the catalogue that touch the board through what
+they open rather than by retiring a price. `presence_shore_holds` is the odd one of the four:
+it does have a Fear row, and takes its name from it, but what it hands over is permission to
+*pay* for that row rather than the row itself — which is the whole of the grants-versus-gates
+line in [05-progression.md](./05-progression.md#what-presence-grants-and-what-it-gates).
 `presence_dahan_endure` is named against the Fear row it continues — *The Dahan Remember* and
 *The Dahan Endure* are the same people and the second verb: remembering is what makes them
 faster, enduring is what makes them stronger.

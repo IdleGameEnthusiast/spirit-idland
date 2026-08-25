@@ -162,6 +162,7 @@ heading each row lands under, and the groups run `waves`, `fear`, `dahan`, `auto
 | `headwaters` | `waves` | Every round opens with Energy in hand, 1 up to 35 by tier | Yes, max tier 9 | 8 |
 | `blight_resilience` | `waves` | +1 Blight threshold | Yes, max tier 5 | 3 |
 | `power_card_interval` | `waves` | -1 wave between power-card draws, 20 down to 10 | Yes, max tier 10 | 30 |
+| `shore_holds` | `waves` | Unused Defend is no longer consumed — see [The Shore Holds](#the-shore-holds) | No, one-time | 1000 |
 | `rising_dread` | `fear` | +10% Fear from defeated invaders | Yes, max tier 10 | 6 |
 | `mounting_terror` | `fear` | +10% Fear from surviving waves | Yes, max tier 10 | 6 |
 | `high_water_mark` | `fear` | Every 10th wave pays 10% of its own number as Fear | Yes, max tier 10 | 12 |
@@ -171,11 +172,18 @@ heading each row lands under, and the groups run `waves`, `fear`, `dahan`, `auto
 | `auto_buy_abilities` | `automation` | Energy spends itself on the bar | No, one-time | 200 |
 | `auto_start_round` | `automation` | An ended round starts the next one | No, one-time | 500 |
 
-**No row here is locked.** The last two shed a completion gate and then a Presence unlock, and
-both are gone: a first cycle that saves 700 Fear can buy them and idle itself without ever
-ascending. What a Presence row does to these seven automations is hand them over permanently,
-so the price above stops being owed at all — see
+**No automation here is locked.** The last two shed a completion gate and then a Presence
+unlock, and both are gone: a first cycle that saves 700 Fear can buy them and idle itself
+without ever ascending. What a Presence row does to these seven automations is hand them over
+permanently, so the price above stops being owed at all — see
 [The Presence catalogue](#the-presence-catalogue).
+
+`shore_holds` is the one row that is gated, and it is gated because it is board power rather
+than an automation — the line is [What Presence grants, and what it
+gates](#what-presence-grants-and-what-it-gates), and the row is
+[below](#the-shore-holds). It is also the second row with a **reveal**: like
+`power_card_interval` it stays off the shelf until it has something to talk about, in its case
+until a card that lays Defense is owned.
 
 ### headwaters
 
@@ -267,6 +275,34 @@ placeholder — see
 `unlock_<ability_id>` has no row in the shop today, because all four abilities ship in the
 starter kit and there is nothing to unlock. The path that reads these keys is implemented
 and normalization accepts them, so adding a fifth ability is content work.
+
+### The Shore Holds
+
+`shore_holds` — **1000 Fear, one-off, re-bought every cycle**, gated behind
+`presence_shore_holds` (15 Presence) and revealed by owning a power card that lays Defense.
+
+What it does is one sentence: **unused Defend is no longer consumed.** A Defense layer whose
+wave is up is docked the attack it stood against and keeps the rest, going back to waiting with
+its clock unstarted. Defend 6 that stood against 1 comes out of its wave as Defend 5. The rule,
+the four things it has to get right, and why banking it needs no cap are in
+[10-power-cards.md](./10-power-cards.md#the-shore-holds); this section is the price.
+
+**Why 1000, double the dearest one-off in the catalogue.** A point of Defend buys one wave
+interval of absorption at whatever rate the land is under, so the row is worth a multiple of the
+number printed on the card and never more — ×6 on a land under 1 attack, and nothing at all on
+a land under 6. The surplus it refunds is therefore a surplus the player has to *create*, by
+keeping lands empty. A run that lets stacks sit never sees a refund; a hand-pushed run chasing a
+best wave is making the row pay on every land it clears. It buys a playstyle rather than a
+number, which is what a milestone price is for.
+
+**Why 15 Presence.** It is the dearest row in the Presence catalogue, nearly twice
+`presence_dahan_endure`, and the two prices are one decision: a player who cannot yet field
+1000 Fear in a cycle has bought a row that sells them nothing. It is not out of scale with what
+Presence is actually spent on either — the card ladder runs 10 / 16 / 26 / 41 / 66 / 105 / 168,
+and one of those cards is what reveals the Fear row in the first place.
+
+**Both figures come from a played cycle** rather than from a curve, which makes them the two
+best-anchored numbers in this document and still not balanced ones.
 
 ## Ascension
 
@@ -506,6 +542,7 @@ it opens its bank on; and one changes the **pace** of a round without changing a
 | `presence_fear_remains` | 50 Fear in the next cycle's bank, per rung — **ten rungs**, see [04-economy-formulas.md](./04-economy-formulas.md#the-endowment-and-what-it-is-worth-against-holding) | — | 1 a rung |
 | `presence_deep_water_comes` | the opening of every round at 50x, as far as 10 / 15 / 20% of `meta.bestWaveReached` — **three rungs**, see [02-core-loop.md](./02-core-loop.md#pacing) | — | 3 / 4 / 5 |
 | `presence_dahan_endure` | the right to restart a full `dahan_remember` for +1 Dahan damage, once a cycle — see [04-economy-formulas.md](./04-economy-formulas.md#the-claim-the-dahan-find-their-strength) | — | 8 — **locked, see below** |
+| `presence_shore_holds` | the right to buy `shore_holds` for 1000 Fear a cycle — see [The Shore Holds](#the-shore-holds) | 1000 a cycle, when bought | 15 |
 
 ### What Presence grants, and what it gates
 
@@ -527,6 +564,24 @@ A row that saves clicks is handed over for good and never priced again. A row th
 number the invaders are measured against is unlocked once, then paid for in Fear every cycle
 like everything else on the board. `presence_dahan_endure` is the first row on the second side
 of that line, and `ascend` wiping `upgrades.dahanStrength` is what enforces it.
+
+`presence_shore_holds` is the second, and it takes the same rule through the shop rather than
+through a claim: it opens a real Fear row, `shore_holds`, which is bought for 1000 Fear and
+wiped by `ascend` like every other purchase. That is the `needsPresence` field, and it is the
+fourth gate this catalogue has carried — the three before it died because they gated
+automations, which is precisely what this one may never do. **Exactly one row carries it**, and
+the question to ask of any candidate for a second is the line above: does it save clicks, or
+does it change the board? Only the second answer is allowed through.
+
+A gate implies a reveal, and `shore_holds` carries both. `upgradeGateOpen` refuses a purchase
+*and* keeps the row off the shelf — `upgradeRevealed` reads it first — while a `revealedBy` on
+its own hides and can refuse nothing. The implication runs one way on purpose: a row the Fear
+purse cannot buy at any price, standing on the Fear shelf with a dead button, was the shop
+apologising for printing it. So the row waits for both halves — a Defense card owned, and
+`presence_shore_holds` bought — and until then the Fear shop says nothing about it. The Presence
+shop is where it is advertised, and that is where it is bought. `purchaseUpgrade` still asks
+`upgradeGateOpen` directly: the refusal is the rule, and hiding the row is only the shop's
+telling of it.
 
 Its 8 Presence puts it above the two 5-Presence rows it sits with, because it is the only row
 in the catalogue that makes the player stronger *in the fight* rather than opening somewhere to
@@ -624,12 +679,17 @@ worth 1,025 Fear a cycle for 5 Presence — waits for the second. Staging it the
 so the first ascension smooths the round and the second stops needing a hand on it, wants
 roughly **5 / 8 / 15** in place of 2 / 3 / 5.
 
-**Nothing in the Fear catalogue is locked.** Before the grants, `auto_start_round` and
+**No automation in the Fear catalogue is locked.** Before the grants, `auto_start_round` and
 `auto_buy_abilities` sat behind a Presence row and owed their Fear price again every cycle
-after it. Both halves are gone: every row is buyable at its listed price from the first round
-of the first cycle, and what Presence sells is not permission but the end of the bill. A first
-cycle that saves 500 Fear can idle itself without ever ascending; what ascending buys is not
-having to do it again.
+after it. Both halves are gone: every automation is buyable at its listed price from the first
+round of the first cycle, and what Presence sells there is not permission but the end of the
+bill. A first cycle that saves 500 Fear can idle itself without ever ascending; what ascending
+buys is not having to do it again.
+
+The single exception is `shore_holds`, and it is the exception the rule above predicts: it is
+not an automation, it is not handed over, and its Fear price is owed every cycle. Nothing else
+in the catalogue carries `needsPresence`, and an automation that ever did would be the mistake
+`presenceUnlock` died of.
 
 ### Why the discount ladders were deleted
 
@@ -704,6 +764,8 @@ a schema change is a wipe, so an additive field must not be one.
   `meta.cycleBestWave` decreases exactly once per ascension, to 0. ✓
 - Presence is never earned except by ascending, and never spent except in the Presence
   shop. ✓
+- Exactly one Fear row is refused for want of Presence, and it is board power rather than an
+  automation. The Fear price is owed again every cycle; the Presence row that opens it is not.
 
 The first four are asserted in `tests/shop.test.js`, including the case that matters most for
 a meta loop: a tier bought after round 1 still applies in round 5. The ascension half lives in

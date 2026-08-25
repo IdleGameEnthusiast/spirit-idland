@@ -411,7 +411,9 @@ function resolveLandCombat(state, land, dt) {
   // The attack arrived, so the Defense has now done something and the wave starts here - for
   // as many layers as it took to cover `p.gross`, oldest first, and for no more than that. Each
   // layer touched keeps its whole value for that wave and is then gone entirely, unused points
-  // and all; the layers behind it are still waiting, unstarted. See markDefenseUsed.
+  // and all; the layers behind it are still waiting, unstarted. See markDefenseUsed - which
+  // also records what each layer stood against, for the one row that buys those unused points
+  // back (The Shore Holds, resolved in expireDefense above).
   if (p.defense > 0) markDefenseUsed(state, land, p.gross);
 
   if (p.blightPerSecond > 0) {

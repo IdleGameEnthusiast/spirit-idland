@@ -374,10 +374,22 @@ island board, and the between-round shop.
   the row reads `42.71% faster`, to two decimals, because one Fear is a hundredth of a percent
   and a readout that printed the same number for `+1` and `+10` would say a purchase did
   nothing (`upgradeStatusText`)
-- **Every row in the Fear catalogue is drawn**, because every row is buyable. Two of them used
-  to be hidden until a Presence purchase opened them, and before that a dead row sat on the
-  list wearing a note naming the Presence row it was waiting on. Neither problem exists: there
-  is no lock left to hide or explain
+- **Every revealed row in the Fear catalogue is drawn, and every one of them is buyable.**
+  Two automations used to be hidden until a Presence purchase opened them, and before that a
+  dead row sat on the list wearing a note naming the Presence row it was waiting on. Neither is
+  coming back — not for an automation, and no longer for board power either
+- **The one gated row is not on the shelf until its Presence row is bought.** `shore_holds`
+  carries `needsPresence` and is both refused and hidden until `presence_shore_holds` is bought
+  (see [05-progression.md](./05-progression.md#the-shore-holds)). A row a Fear purse cannot buy
+  at any price is not a row the Fear shop has anything to say about; the Presence shop is where
+  it is advertised, and that is where it is bought. The hiding is the shop's telling of the
+  rule and not the rule: `purchaseUpgrade` refuses the same buy through `upgradeGateOpen`, so
+  no path that skips this render can buy it either
+- **A row the player has not revealed is in neither half.** `upgradeRevealed` is the one filter,
+  and it answers both halves: it reads `upgradeGateOpen` first, then the row's own `revealedBy`.
+  `power_card_interval` waits on the first power card; `shore_holds` waits on both the first
+  card that lays Defense and the Presence row. The implication runs one way only — a shut gate
+  hides, a reveal refuses nothing
 - **An automation granted by Presence appears sold out and stays there** across a Reclaim. It
   reads as owned through `upgradeTier` like any other bought row, so it sinks into the sold-out
   fold by the ordinary rule and needs no separate treatment — the one visible difference from a
@@ -702,8 +714,11 @@ drawer, not a modal, and a click on the board is a click on the board.
 
 ## The automated fold
 
-One button above the ability bar that folds every **automated** card down to a single line, and
-unfolds them again. Backed by `ui.automatedCollapsed`.
+A strip above the ability bar carrying the two controls that act on every **automated** card at
+once: the **fold**, which folds those cards down to a single line and unfolds them again, and
+the **master switch**, which throws every Auto switch in the bar at the same time. The fold is
+backed by `ui.automatedCollapsed`; the master switch writes the same `ui.autoCast` map the
+switch on each card writes.
 
 ### Why
 
@@ -719,13 +734,32 @@ Folding the cards one at a time would be a second control on every card and a se
 maintain per card. There is one decision here — *am I reading the automated cards or playing
 past them* — so there is one control.
 
+The master switch is the same argument one level up from the card. Handing the round back to
+the hand — or handing it all to the automation again — is one decision, and paying five clicks
+for it, in five different places on a rail that scrolls, is the decision being charged by the
+card. The strip already exists and already counts what it would act on, so the switch that acts
+on all of them belongs on it, wearing the same shape it wears on every card it moves.
+
 ### Rules
 
-- **The button shows only while something is on Auto.** Its condition is at least one unlocked
-  kit ability with its Auto switch on. Nothing on Auto means nothing to fold, and it comes back
-  the moment a switch does.
-- **It prints the count it will act on** — `3 on auto` — so the label cannot promise a fold
-  over cards that are not there.
+- **The strip shows as soon as one card is drawing an Auto switch** — an unlocked kit ability
+  whose automation is owned (`autoCastSwitchIds`), whatever the switch is set to. Not "as soon
+  as one is on": the master switch is what turns them back on after they have all been turned
+  off, and a strip that left with the last switch would take that control with it.
+- **The fold goes dead rather than away when nothing is on Auto.** There is nothing to fold, so
+  it dims and refuses the click, and its title says why. Hiding it instead would drag the
+  master switch sideways out from under the pointer reaching for it.
+- **The master switch prints the count it acts on** — `AUTO (3)` — in the place the fold's
+  `3 on auto` tag used to sit. It is on whenever anything is on, so a click from any mixed
+  state means *all off*, and only a click from a strip with nothing running means *all on*.
+- **It flicks switches and nothing else.** Nothing is refunded, no automation is un-bought, and
+  no cooldown moves — the same promise the switch on a card makes (`setAutoCastAll` writes
+  through `setAutoCast`, one writer for both). It moves exactly the switches that are on
+  screen, so no automation the player cannot see changes under them.
+- **It is wired outside the ability bar's click delegate**, like the fold beside it: a control
+  that acts on every card must not be reachable through the path that casts one. It listens on
+  `change` rather than `click`, because its label forwards a click on its text to the checkbox
+  — a click handler would arrive twice — and because `change` is what the keyboard sends.
 - **The fold follows the Auto switch, not the purchase.** A card whose switch is off is a card
   still being cast by hand, and it stays open however the fold is set. This is what makes the
   fold safe to leave on: switching one ability back to manual brings its card straight back
@@ -958,6 +992,17 @@ replaces the rate line rather than decorating it. A denied land must not report 
 never": there is no rate to quote, and that is the whole of what the Defense bought. The land panel
 carries the remaining Defense points in its own forces block, present only while there is Defense
 to report.
+
+Two sentences change when [The Shore Holds](./10-power-cards.md#the-shore-holds) is owned,
+because they state the rule the row rewrites: the **denied detail line** and the legend's
+**Defend** note. Both have a second version in `i18n` (`pressureDetailDeniedHeld`,
+`legendDefendNoteHeld`) and both are chosen through `shoreHoldsActive`, which reads the round's
+upgrade snapshot rather than what is owned — so a row bought mid-round starts saying so from the
+round it takes effect in, not from the tick it was paid for. Nothing else about Defense reads
+differently: the badge, the chip, and the forces block all carry points, and points are points.
+The **cards' own text never mentions it**. A card prints what it lays; what happens to what it
+laid is the rule's business, and putting the row's wording on two cards would make an upgrade
+read as a card change.
 
 Because the badge is chip markup rather than per-frame patched text, **the Defense is part of the
 board's rebuild signature**. Nothing else in that signature moves when a cast lays Defense on a

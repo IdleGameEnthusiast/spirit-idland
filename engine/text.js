@@ -286,7 +286,13 @@ function pressureDetailText(state, landId) {
   };
   // Three readings, and Defense changes which one is true: it covered everything, it covered
   // some of it, or there is none and the Dahan are the whole of the answer.
-  if (p.denied) return template(t.pressureDetailDenied, parts);
+  // The denied line ends on what happens to the cast afterwards, which is the one sentence The
+  // Shore Holds rewrites - so it is the one line with two versions. See legendRows below for
+  // the same choice made once more, and shoreHoldsActive for why it reads the round rather
+  // than what is owned.
+  if (p.denied) {
+    return template(shoreHoldsActive(state) ? t.pressureDetailDeniedHeld : t.pressureDetailDenied, parts);
+  }
   if (p.defense > 0) return template(t.pressureDetailDefended, parts);
   return template(p.held ? t.pressureDetailHeld : t.pressureDetail, parts);
 }
@@ -366,7 +372,11 @@ function legendRows(state) {
         {
           glyph: "shield",
           term: t.legendDefendTerm,
-          note: template(t.legendDefendNote, { floor })
+          // The legend states the rule the player is actually playing under, and The Shore
+          // Holds is the only row in the game that changes one. Read through the round's
+          // snapshot like every other mid-round reading, so a row bought during a round says
+          // so from the round it takes effect in rather than from the tick it was paid for.
+          note: template(shoreHoldsActive(state) ? t.legendDefendNoteHeld : t.legendDefendNote, { floor })
         },
         { glyph: null, term: t.legendBarsTerm, note: t.legendBarsNote }
       ]

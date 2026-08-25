@@ -415,6 +415,14 @@ const POWER_CARDS = {
 
 const POWER_CARD_IDS = Object.keys(POWER_CARDS);
 
+/* Which of the seven lay Defense, read off `effects` rather than listed by hand: a card that
+ * grows a defend step joins this list by growing it, and the reveal in front of `shore_holds`
+ * never has to be told about it. Both entries today are the obvious two - Nature's Resilience
+ * and Encompassing Defense - and neither is named here.
+ */
+const DEFEND_POWER_CARD_IDS = POWER_CARD_IDS.filter((id) =>
+  (POWER_CARDS[id].effects || []).some((step) => step && step.kind === "defend"));
+
 // Every card option the UI remembers, with its default. One key today; it is a map rather
 // than a boolean so the second card wanting a switch is content, not code.
 const POWER_CARD_OPTION_DEFAULTS = { tsunami: true };
@@ -515,6 +523,50 @@ const UPGRADES = {
     effect: "power_card_interval_per_tier",
     revealedBy: "power_card_owned",
     baseCost: 30
+  },
+
+  /* ---------- The Shore Holds (10-power-cards.md#defense) ----------
+   *
+   * The one Fear row that rewrites a rule instead of moving a number: a Defense layer whose
+   * wave is up gives back everything the attack never asked of it, and goes on waiting.
+   * Defend 6 that stood against 1 keeps 5, with its clock unstarted, and lapses again only
+   * when a wave has taken the whole of it.
+   *
+   * What that is worth, exactly: one point of Defend buys WAVE_INTERVAL_SECONDS of absorption
+   * at whatever rate the land is under, rather than one wave at any rate at all. So the row is
+   * worth at most a multiple of the number printed on the card - x6 on a land under 1 attack,
+   * x1 and nothing at all on a land under 6 - and the surplus it refunds is a surplus the
+   * player has to create. That is the argument for the price: a hand-pushed run is the one
+   * that empties lands, and a run that lets stacks sit never sees a refund at all. It pays the
+   * playstyle rather than the purse.
+   *
+   * It also needs no cap, for the reason the layered shape needed none: the refund is measured
+   * against the attack the layer actually stood against, so banking Defend early and spending
+   * it at depth buys exactly what casting it at depth would have. Concentrating the invaders
+   * onto one defended land raises that land's gross, which is the number the refund is docked
+   * by - the pen drains faster the more is pushed into it.
+   *
+   * 1000 Fear, double `auto_start_round` and the dearest one-off in the catalogue, re-bought
+   * every cycle like everything else Fear buys. `needsPresence` is what makes that legitimate
+   * rather than a revival of the gate this catalogue threw out three times - see the note
+   * above upgradeNeedsPresence, and the rule at presence_dahan_endure it follows: Presence
+   * grants automations and gates board power.
+   *
+   * `revealedBy` keeps it off the shelf until a card that lays Defense is owned, for the same
+   * reason `power_card_interval` waits for the first card - to a player who has never laid
+   * Defense, a price on what unused Defense does is a price on nothing. `needsPresence` keeps
+   * it off the shelf too: the Fear shop stays silent about the row until the Presence row that
+   * opens it is bought, so the only place it is ever advertised is the place it is bought from
+   * (see upgradeRevealed for the one-way implication between the gate and the reveal).
+   */
+  shore_holds: {
+    id: "shore_holds",
+    group: "waves",
+    repeatable: false,
+    effect: "defense_keeps_surplus",
+    revealedBy: "defend_card_owned",
+    needsPresence: "presence_shore_holds",
+    baseCost: 1000
   },
 
   /* ---------- Fear generators: the three Fear ladders ----------
@@ -909,6 +961,29 @@ const PRESENCE_UPGRADES = {
     id: "presence_dahan_endure",
     cost: 8,
     locked: true
+  },
+
+  /* The Shore Holds: what unused Defense is allowed to become.
+   *
+   * The second row to gate board power rather than grant an automation, and it follows
+   * `presence_dahan_endure` in shape as well as in position: no `grants`, nothing owned at the
+   * end of it, only a claim the Fear shop is then allowed to sell. `shore_holds` names this
+   * row back through `needsPresence`, and `upgradeGateOpen` is the whole of the wiring.
+   *
+   * 15, the dearest row in the catalogue and nearly twice the one above it. What it opens is
+   * the priciest one-off in the Fear shop, and the two prices are one decision: a player who
+   * cannot yet field 1000 Fear a cycle has bought a row that sells them nothing. It is also
+   * not out of scale with what Presence is really spent on - the card ladder next door runs
+   * 10 / 16 / 26 / 41 / 66 / 105 / 168 - and one of those cards is what reveals the Fear row
+   * in the first place.
+   *
+   * Not `locked`. `presence_dahan_endure` is held shut because its price is unplayed and the
+   * claim behind it doubles a number in the fight; this one is priced from a played cycle and
+   * refunds a surplus the player has to work to create.
+   */
+  presence_shore_holds: {
+    id: "presence_shore_holds",
+    cost: 15
   },
 
   /* ---------- The one repeatable row: a cycle that does not start from nothing ----------

@@ -318,9 +318,34 @@
     });
 
     assertEqual(engine.defenseInLand(state, "4"), 6, "the pool becomes the single layer it was");
-    assertDeepEqual(state.round.defense["4"], [{ amount: 6, expiresAt: 42 }], "deadline and all");
+    // `facing` is what The Shore Holds refunds against, and a save from before that row
+    // carries none: 0 is the reading that gives the whole layer back, which is right for a
+    // layer nothing has yet been measured against.
+    assertDeepEqual(
+      state.round.defense["4"],
+      [{ amount: 6, expiresAt: 42, facing: 0 }],
+      "deadline and all"
+    );
     assertDeepEqual(state.round.defense["5"], [], "and an empty land stays empty");
     assert(!("defenseExpiry" in state.round), "the retired field is dropped rather than carried");
+  });
+
+  test("normalize: a Defense layer carrying a facing keeps it, clamped to the layer", () => {
+    newGame();
+    const state = engine.normalizeState({
+      schemaVersion: engine.VERSION,
+      round: {
+        defense: {
+          "4": [{ amount: 6, expiresAt: 42, facing: 2 }],
+          "5": [{ amount: 6, expiresAt: 42, facing: 99 }],
+          "6": [{ amount: 6, expiresAt: 42, facing: -3 }]
+        }
+      }
+    });
+
+    assertEqual(state.round.defense["4"][0].facing, 2, "a real reading survives the round trip");
+    assertEqual(state.round.defense["5"][0].facing, 6, "one past the layer is clamped to it");
+    assertEqual(state.round.defense["6"][0].facing, 0, "and a negative one cannot refund extra");
   });
 
   test("migration: a reset leaves the five auto-cast defaults standing", () => {

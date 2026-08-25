@@ -188,6 +188,12 @@ instead of wiping the save:
   per land. It is now the list of layers described in
   [10-power-cards.md](./10-power-cards.md#state); the old pair is folded into the one layer it
   described and `defenseExpiry` is dropped.
+
+  A layer has since grown a third field, `facing` — the largest gross that layer has stood
+  against, which only [The Shore Holds](./10-power-cards.md#the-shore-holds) reads. It is
+  additive in the ordinary way: a save written before that row carries none, and normalizes to
+  0, which is the reading that refunds the whole layer. It is clamped to the layer's own
+  `amount` on load, so a corrupt figure cannot turn a refund negative.
 - The card id `encompassing_ward` is now `encompassing_defense`. Renamed ids are rewritten
   across the whole save before any registry normalizes it (`RENAMED_ABILITY_IDS` in
   `engine/save.js`), because the standing rule for an id the catalogue does not carry — drop it

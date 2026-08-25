@@ -371,6 +371,17 @@ The kill-first rule, shared by every ability and by the Dahan strike.
    from `meta.fear`; an insufficient-Fear purchase is refused.
 5. Starting the next round is available immediately once in the shop, regardless of
    remaining Fear.
+5a. **Exactly one row asks for Presence first.** `shore_holds` carries `needsPresence` and is
+   refused for any amount of Fear until `presence_shore_holds` is owned; every other row in the
+   catalogue sells for Fear alone on a fresh save. Assert the list of gated ids rather than the
+   one row — a second row appearing there is a design decision and should fail a test until it
+   is made deliberately. Assert too that the refusal takes no Fear.
+5b. **The gate hides as well as refuses; the reveal only hides.** `shore_holds` is off the shelf
+   until *both* halves are in hand: a card that lays Defense is owned, and `presence_shore_holds`
+   is bought. A card that lays none does not count toward the first half, and the Presence row
+   alone does not print the row either. Assert both directions — the Defense card on its own
+   leaves it out of `orderedUpgradeIds`, and the Presence row is what puts it in — and that a
+   `revealedBy` still refuses no purchase.
 6. Rounds ended are not counted: no `meta.totalRoundsPlayed` on a fresh game, and a save
    carrying one from an older build loses it on load.
 7. `meta.bestWaveReached` updates only when the ended round's `wavesResolved` exceeds it, and
@@ -713,6 +724,20 @@ careless implementation passes by accident:
 3. **Removal cannot rescue.** Bring `round.blight` to `threshold - 1`, let a tick take it to the
    threshold, and confirm the round has ended even though a removal was available in the same
    tick.
+4. **The Shore Holds docks a lapsing layer by what it stood against, never by what leaked.**
+   This is the check that separates a strong row from an infinite one: a layer covering its land
+   entirely lets nothing through, so a dock measured on the leak would never charge a fully
+   denying layer anything. Assert both halves — Defend 6 against a 1-attack land comes out of
+   its wave as Defend 5, *and* Defend 6 against a fully denied 2-attack land is still docked 2.
+   A test that only asserts the refund passes with a rule that never charges at all.
+5. **The row does not change what safety means.** *No land is ever permanently safe* still
+   holds, and holds for the same reason: every layer is still spent, only more slowly. A layer
+   meeting an attack as big as itself is gone whole, and a bank is worth what it meets rather
+   than what it cost — Defend banked through the quiet waves and spent at depth buys exactly
+   what casting it at depth would have. Assert the equality, not just the refund.
+6. **It cannot rescue the round that bought it.** Bought mid-round, `shoreHoldsActive` stays
+   false until the next round starts, because it reads the round's upgrade snapshot. Assert the
+   Defense standing at the moment of purchase still spends under the old rule.
 
 Use `setRng` for every draw assertion; nothing here should be tested against a distribution.
 
@@ -904,7 +929,7 @@ before the auto-cast toggle existed. The rule they enforce is in
 
 ## Current Validation Status
 
-**723 automated checks, all passing.** Coverage by file:
+**739 automated checks.** Coverage by file:
 
 | File | Covers |
 | --- | --- |
@@ -929,7 +954,7 @@ before the auto-cast toggle existed. The rule they enforce is in
 | `tests/compat.test.js` | A save from an earlier build still loads, still plays, still imports |
 | `tests/cards.test.js` | The power card pool, the drip, the offer, the hand and the cast step machine |
 | `tests/autobuy.test.js` | The auto-buy resolver and its Focus rung |
-| `tests/defense.test.js` | Defense: what it absorbs, when each layer lapses, and in what order |
+| `tests/defense.test.js` | Defense: what it absorbs, when each layer lapses, in what order, and what The Shore Holds gives back |
 | `tests/landstate.test.js` | Land state precedence (06) |
 | `tests/tutorial.test.js` | The tutorial: the clock hold and its hand-over, the step triggers and the wait, Skip and Replay, persistence (11) |
 

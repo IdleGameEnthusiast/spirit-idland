@@ -187,7 +187,9 @@ function createInitialState() {
       // amount and the `elapsedSeconds` it lapses at - null while that layer is still unused,
       // which is what lets Defense wait indefinitely on a quiet land. Storing the deadline
       // rather than a countdown means the speed dial and the wave gate need no special case:
-      // both already move that clock.
+      // both already move that clock. A layer also carries `facing`, the attack it has stood
+      // against, which only The Shore Holds reads - a save written before that row existed
+      // arrives with none and normalizes to 0, the reading that refunds the whole layer.
       defense: createDefenseByLand(),
       // The hand, and the drip's own bookkeeping. Round-scoped like everything above it: a
       // card is held by the round that survived to draw it and by nothing else.
