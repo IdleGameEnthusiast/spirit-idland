@@ -357,10 +357,15 @@ function gameSpeed(state) {
   return availableGameSpeeds(state).includes(value) ? value : DEFAULT_GAME_SPEED;
 }
 
+// The player's door onto the dial, and the only one: the tutorial parks a speed here while it
+// holds the clock and writes `ui.gameSpeed` directly to do it, so a press arriving through this
+// function is the player saying what they want and cancels anything the tutorial was holding
+// for them - see syncTutorialDial.
 function setGameSpeed(state, value) {
   const next = Number(value);
   if (!availableGameSpeeds(state).includes(next)) return false;
   state.ui.gameSpeed = next;
+  clearTutorialDialPark(state);
   return true;
 }
 

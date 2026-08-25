@@ -3380,15 +3380,38 @@ footer {
   pointer-events: none;
 }
 
-/* The cutout, done as a ring of shadow rather than as four panels or an SVG mask: one element,
-   one rectangle, and the hole is simply where the element is. The spread is in vmax so it
-   covers the viewport from any position without anything having to measure it. */
-.tutorial-spotlight {
+/* The sheet everything else is read against, and every cutout in it.
+ *
+ * It was one element for a long time: a rectangle with a 100vmax spread shadow, where the hole
+ * was simply where the element was. That is the cheapest possible single hole and it cannot be
+ * a second one - two such elements dim each other's cutout - so the sheet and the rings came
+ * apart when a step first needed to point at two things at once. The holes are a clip path
+ * built in ui.js (see tutorialDimClip); the fill is flat. */
+.tutorial-dim {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 12, 18, 0.62);
+  pointer-events: none;
+}
+
+/* A card that gates nothing dims accordingly. The deferred beats and the card that hands the
+   round back all arrive over a game the player is still playing, and a sheet dark enough to
+   read as modal says the opposite of what those cards say. */
+.tutorial-dim.is-advisory { background: rgba(4, 12, 18, 0.3); }
+
+/* The rings themselves, over the sheet: one per thing the step is pointing at. The container
+   is inert and full-screen; each ring positions itself. */
+.tutorial-rings {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tutorial-ring {
   position: fixed;
   border-radius: 14px;
   border: 1px solid rgba(var(--tutorial-rgb), 0.75);
   box-shadow:
-    0 0 0 100vmax rgba(4, 12, 18, 0.62),
     0 0 22px rgba(var(--tutorial-rgb), 0.45),
     inset 0 0 18px rgba(var(--tutorial-rgb), 0.18);
   pointer-events: none;
@@ -3396,16 +3419,19 @@ footer {
 
 /* Slides between anchors instead of jumping, so the eye can follow the card from one thing to
    the next - which is most of what the sequence is for. Only once the layer has been on screen
-   for a frame: see tutorialLayerWasHidden. */
-.tutorial-spotlight.is-settled {
+   for a frame: see tutorialLayerWasHidden. The sheet's holes travel with them, which they can
+   because every clip path here is built from the same commands in the same order. */
+.tutorial-rings.is-settled .tutorial-ring {
   transition: top 0.28s ease, left 0.28s ease, width 0.28s ease, height 0.28s ease;
 }
+.tutorial-dim.is-settled { transition: clip-path 0.28s ease, background-color 0.28s ease; }
 
-/* Except while the page is moving under it. The auto-scroll on a new step changes the
+/* Except while the page is moving under them. The auto-scroll on a new step changes the
    spotlight's viewport position every frame, and a transition on a value changing every frame
    is a ring permanently a few frames behind what it is drawn around - see
    tutorialTrackingUntil in ui.js. */
-.tutorial-spotlight.is-tracking { transition: none; }
+.tutorial-rings.is-tracking .tutorial-ring,
+.tutorial-dim.is-tracking { transition: none; }
 
 .tutorial-card {
   position: fixed;
@@ -3506,7 +3532,8 @@ footer {
 .tutorial-skip:hover { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
-  .tutorial-spotlight.is-settled { transition: none; }
+  .tutorial-rings.is-settled .tutorial-ring,
+  .tutorial-dim.is-settled { transition: none; }
   .tutorial-card.is-entering { animation: none; }
   .tutorial-waiting { animation: none; opacity: 1; }
 }

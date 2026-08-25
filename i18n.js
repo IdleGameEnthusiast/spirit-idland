@@ -574,12 +574,18 @@ const I18N = {
      * das Brett liest.
      */
     tutorialNext: "Weiter",
+    // Auf der letzten Karte, statt "Weiter" - siehe tutorialStepNextKey.
+    tutorialFinish: "Einführung beenden",
     tutorialSkip: "Einführung überspringen",
     tutorialWaiting: "Du bist dran",
     tutorialHeldHint: "Die Zeit steht still, solange diese Karte hier steht.",
     tutorialStepCount: "Schritt {index} von {total}",
     tutorialReplay: "Einführung wiederholen",
-    tutorialReplayTitle: "Zeigt die Einführung von vorn. Startet keine neue Runde - die Schritte warten auf ihre Gelegenheit.",
+    tutorialReplayTitle: "Zeigt die Einführung von vorn. Dazu wird das Brett auf den Rundenanfang zurückgesetzt, denn dort spielen die ersten Schritte - die laufende Runde ist damit vorbei.",
+    // Wird an die Wirken-Karte angehängt, aber nur, wenn der genannte Einsatz auch wirklich
+    // etwas einbringt. Ein eigener Satz statt Teil des Fließtextes, damit eine Ausrüstung ohne
+    // einträgliche Ein-Klick-Fähigkeit nichts verspricht - siehe den Schritt `ability`.
+    tutorialCastReward: " Du bekommst dafür {energy} Energie - wofür Energie da ist, kommt ein paar Karten später.",
     tutorial: {
       language: {
         title: "Zuerst die Sprache",
@@ -587,11 +593,15 @@ const I18N = {
       },
       waiting: {
         title: "Spiel weiter",
-        body: "Die nächste Karte braucht ein Brett, das es gerade nicht gibt - Invasoren an einem erreichbaren Ort, Dahan, die zuschlagen können. Hol die nächste Welle und sieh zu; sobald die Insel es hergibt, geht es von selbst weiter."
+        // Drei Fassungen, je nachdem, was gerade im Weg steht: die Uhr läuft schon, die Welle
+        // wartet auf einen Druck, oder der Regler steht auf 0x. Siehe tutorialWaitingBodyKey.
+        body: "Die nächste Karte braucht ein Brett, das es gerade nicht gibt - Invasoren an einem erreichbaren Ort, Dahan, die zuschlagen können. Die Wellen laufen bereits: sieh zu, und sobald die Insel es hergibt, geht es von selbst weiter.",
+        bodyWave: "Die nächste Karte braucht ein Brett, das es gerade nicht gibt - Invasoren an einem erreichbaren Ort, Dahan, die zuschlagen können. Die nächste Welle wartet auf dich: drücke {button} und sieh zu; sobald die Insel es hergibt, geht es von selbst weiter.",
+        bodyPaused: "Die nächste Karte braucht ein Brett, das es gerade nicht gibt - Invasoren an einem erreichbaren Ort, Dahan, die zuschlagen können. Auf 0x kommt keines: stell den Regler wieder an und sieh zu; sobald die Insel es hergibt, geht es von selbst weiter."
       },
       welcome: {
         title: "Die Insel",
-        body: "Acht Gebiete, und die Invasoren sind schon da: die Runde hat damit begonnen, sie an Land zu setzen. Es bewegt sich nichts, bis du es sagst - lies in Ruhe."
+        body: "Das hier ist die Insel, aufgeteilt in {lands} Gebiete. Du bist ein uralter Geist und verteidigst sie gegen Kräfte von außen - die Invasoren -, und die sind schon an Land: die Runde hat damit begonnen, sie abzusetzen. Es bewegt sich nichts, bis du es sagst - lies in Ruhe."
       },
       pieces: {
         title: "Die Figuren",
@@ -599,11 +609,19 @@ const I18N = {
       },
       call_wave: {
         title: "Die Welle wartet auf dich",
-        body: "Deshalb steht die Insel still. Drücke {button} - danach läuft die Zeit, und sie hört nicht wieder auf."
+        body: "Deshalb steht die Insel still. Drücke {button}. Das kostet keine Welle - es lässt nur die Zeit anlaufen. Sieh der Insel danach einen Moment zu."
+      },
+      pause: {
+        title: "Die Uhr gehört dir",
+        // Beide Ringe stehen im Text: der Regler und der Wellen-Countdown, den er anhält.
+        body: "Das ist das laufende Spiel: Der Wellen-Countdown über der Karte ist es, wofür diese Sekunden draufgingen, und dieser Regler bestimmt, wie schnell sie vergehen. 0x hält beides an. Drücke jetzt 0x - die nächsten Karten liest man auf einem stillstehenden Brett.",
+        // Sobald die Uhr steht - gedrückt oder von der Einführung angehalten - ist der Regler
+        // nicht mehr das, worauf die Karte wartet. Siehe den Schritt `pause`.
+        bodyStopped: "Die Zeit steht, der Wellen-Countdown mit ihr: genau dafür ist 0x da, und dieser Regler bestimmt von hier an, wie schnell das Spiel läuft. Die nächsten Karten liest man auf diesem stillstehenden Brett - mit {next} geht es weiter."
       },
       continuous: {
         title: "Es gibt keine Angriffsphase",
-        body: "{land} wird in diesem Augenblick angegriffen, und wird es, seit die Welle gelandet ist. Nicht später, nicht auf ein Kommando hin: jetzt. Sieh dir den Balken dort an."
+        body: "{land} wird angegriffen, seit die Welle gelandet ist. Nicht später, nicht auf ein Kommando hin: die ganze Zeit, in der die Uhr lief. Der Balken dort steht genau da, wo die Pause ihn erwischt hat."
       },
       bars: {
         title: "Warum das Brett ruhig aussieht",
@@ -615,35 +633,54 @@ const I18N = {
       },
       dahan: {
         title: "Verteidigung kauft Zeit",
-        body: "In {land} nehmen deine Dahan weg, was sie wegnehmen können - und es sickert trotzdem. Ein verteidigtes Gebiet ist nie sicher, nur langsamer. Dahan stapeln und weggehen ist die erste Idee, die jeder hat, und sie geht nicht auf."
-      },
-      strike_ready: {
-        title: "Jetzt läuft die Zeit wieder",
-        body: "Der nächste Schritt ist eine Uhr, und die muss man von vorn sehen. Die Zeit steht noch still - starte sie selbst, wenn du so weit bist: 1x läuft normal, 2x doppelt so schnell. Danach schau auf die Axt-Leiste über dem Brett."
+        body: "In {land} nehmen deine Dahan weg, was sie wegnehmen können - und es sickert trotzdem. Ein verteidigtes Gebiet ist nie sicher, nur langsamer. Und die Dahan bezahlen es mit: sie fallen immer gleich schnell, egal wie viele dort stehen. Ein Stapel kauft also genau so viel Zeit, wie er groß ist, und keine Sekunde mehr."
       },
       strike: {
         title: "Die Dahan schlagen zurück",
-        body: "Ihre andere Aufgabe, auf ihrer eigenen Uhr - nicht der der Welle. Sieh zu, wie die Axt-Leiste voll wird. Dann schlagen die Dahan in {land} zu."
+        body: "Sie haben noch eine Aufgabe, auf ihrer eigenen Uhr - nicht der der Welle. Starte die Zeit am Tempo-Regler wieder und sieh dann der Axt-Leiste über dem Brett zu. Ist sie voll, schlagen die Dahan in {land} zu."
       },
       track: {
-        title: "Die Leiste rückt",
-        body: "Zuerst wird gebaut, dann entdeckt - und dann rückt die Leiste. Was gerade entdeckt wurde, ist das Bau-Gelände der nächsten Welle. Wer nur auf das Bau-Feld schaut, sieht nicht, wo als Nächstes gebaut wird."
+        title: "Wie die Invasoren wachsen",
+        body: "Jede Welle tun die Invasoren zweierlei, und diese Leiste kündigt beides an. Entdecken setzt frische Entdecker in seinem Gelände ab - genau so sind die da draußen an Land gekommen. Bauen stellt danach neue, stärkere Invasoren dazu, überall dort, wo schon etwas steht: erst Entdecker, dann Dorf, dann Stadt. Und dann rückt die Leiste: Was jetzt bei Entdecken steht, ist in der nächsten Welle das Bau-Gelände."
+      },
+      track_map: {
+        title: "Das Brett sagt es auch",
+        body: "Die Gebiete, die diese beiden Gelände meinen, sind hier oben schon umrandet. Gelb ist Entdecken - dort kommen die nächsten Entdecker an Land. Rot ist Bauen, und es ist das lautere von beiden: wo Invasoren stehen, schlagen als Nächstes noch stärkere ihr Lager auf."
       },
       ability: {
         title: "Wirke eine Fähigkeit",
-        body: "Sie kostet nichts als ihre Abklingzeit. Wähle eine aus der Leiste - braucht sie ein Ziel, klicke danach ein Gebiet an; die ungültigen sind abgedunkelt. Danach gehört die Runde dir."
+        body: "Sie kostet nichts als ihre Abklingzeit. Wirke {ability} aus der Leiste - ein Klick, ohne ein Gebiet zu wählen.{reward}"
+      },
+      cooldown: {
+        title: "Was der Einsatz gekostet hat",
+        // Drei Fassungen, in der Reihenfolge, die der Schritt durchläuft: die Welle ist fällig
+        // und hält die Uhr an, die Uhr läuft, die geliehenen Sekunden sind vorbei. Siehe den
+        // `bodyKey` des Schritts `cooldown`.
+        bodyWave: "{ability} ist verbraucht, und der Streifen, der über die Karte läuft, ist die Wartezeit bis zum nächsten Einsatz. Zu sehen ist davon gerade nichts: Die nächste Welle ist fällig und hält die Uhr an. Drücke {button} - dann läuft sie ein, zwei Sekunden, und du siehst den Streifen wandern.",
+        body: "{ability} ist verbraucht, und der Streifen, der über die Karte läuft, ist die Wartezeit bis zum nächsten Einsatz. Die Uhr läuft ein, zwei Sekunden, damit du ihn wandern siehst - danach steht sie von selbst wieder.",
+        bodyStopped: "{ability} ist verbraucht, und der Streifen, der über die Karte läuft, ist die Wartezeit bis zum nächsten Einsatz. Die Uhr durfte ein, zwei Sekunden laufen, damit du ihn wandern siehst - jetzt steht sie wieder."
       },
       kit: {
         title: "Die Leiste lesen",
-        body: "Die ganze Ausrüstung des Geistes steht von der ersten Runde an hier, die gesperrten Karten mit - jede trägt, was sie an Energie kostet. Der Streifen, der über eine Karte läuft, ist ihre Abklingzeit; sonst kostet Einsetzen nichts."
+        body: "Die ganze Ausrüstung des Geistes steht von der ersten Runde an hier, die gesperrten Karten mit - jede trägt, was sie an Energie zum Freischalten kostet. Außer der Abklingzeit, die du eben gesehen hast, kostet das Einsetzen selbst nichts."
       },
       energy: {
         title: "Wofür Energie da ist",
-        body: "Energie kommt aus besiegten Invasoren und wird genau hier ausgegeben: eine gesperrte Fähigkeit freischalten, mit Fokus eine Abklingzeit kürzen, oder eine Fähigkeit eine Stufe höher heben. Nichts davon übersteht die Runde."
+        body: "Energie kommt aus besiegten Invasoren und aus Fähigkeiten wie {boon}, und sie wird genau hier ausgegeben: neue Fähigkeiten freischalten, oder deine {innate} eine Stufe höher heben. Nichts davon übersteht die Runde."
       },
       push: {
-        title: "Was ein Schub bewirkt",
-        body: "{ability} tötet nichts - sie schiebt eine Einheit in ein Nachbargebiet. Der Schaden hört damit nicht auf, er fängt woanders an, und wohin du ihn schiebst, ist die ganze Entscheidung. Städte sind ins Land gebaut und lassen sich nicht verschieben."
+        title: "Schiebe einen fort",
+        // Vier Fassungen: die Bitte, und die drei Antworten darauf, warum sich nichts schieben
+        // lässt - die Welle hängt am Knopf, die Uhr steht auf 0x, oder das Brett braucht
+        // schlicht noch einen Moment. Siehe den `bodyKey` des Schritts `push`.
+        body: "{ability} tötet auf {tier} nichts - sie schiebt eine Einheit ins Nachbargebiet. Mach es einmal selbst: erst die Karte in der Leiste, dann eines der Gebiete, die hell bleiben. Der Schaden hört damit nicht auf, er fängt woanders an - dort, wo du vielleicht besser verteidigen kannst.",
+        bodyWave: "{ability} schiebt eine Einheit ins Nachbargebiet, statt sie zu töten - nur steht gerade nichts da, was sie schieben könnte. Die Einführung hält die Zeit dafür nicht länger an: Drücke {button}, dann kommen neue Invasoren an Land, und einen davon schiebst du.",
+        bodyPaused: "{ability} schiebt eine Einheit ins Nachbargebiet, statt sie zu töten - nur steht gerade nichts da, was sie schieben könnte. Die Uhr steht auf 0x, und im Stillstand bringt keine Welle etwas an Land: Stell sie wieder an, dann kommen sie.",
+        bodyEmpty: "{ability} schiebt eine Einheit ins Nachbargebiet, statt sie zu töten - nur steht gerade nichts da, was sie schieben könnte. Die Uhr läuft dafür wieder: Warte die nächste Welle ab, dann steht jemand da, den du fortschieben kannst."
+      },
+      play_on: {
+        title: "Die Runde gehört dir",
+        body: "Mehr braucht der Kampf nicht erklärt. Ab hier spielst du: Wellen mit {button} rufen, wirken, was bereit ist, und die Ödnis im Auge behalten. Bis die Runde endet, hat die Einführung nichts mehr zu sagen - sie wird enden, und im Laden wartet dann der Rest."
       },
       round_lost: {
         title: "Verlieren ist der Fortschritt",
@@ -655,7 +692,7 @@ const I18N = {
       },
       next_round: {
         title: "Und wieder von vorn",
-        body: "Drücke {button}. Das Brett wird neu gestellt, die Wellen warten wieder auf dich, und alles Gekaufte steht schon. Das ist die Schleife: spielen, bis die Ödnis Schluss macht, ausgeben, von vorn."
+        body: "Das Regal bleibt so lange offen, wie du willst - kaufe ruhig noch, bevor du weitergehst. Dann {button}: Das Brett wird neu gestellt, die Wellen warten wieder auf dich, und alles Gekaufte steht schon. Das ist die Schleife: spielen, bis die Ödnis Schluss macht, ausgeben, von vorn."
       },
       energy_dies: {
         title: "Was die Runde mitnimmt",
@@ -1215,12 +1252,18 @@ const I18N = {
      * substituted here comes from the same helper the board reads.
      */
     tutorialNext: "Next",
+    // On the last card, in place of Next - see tutorialStepNextKey.
+    tutorialFinish: "Finish tutorial",
     tutorialSkip: "Skip tutorial",
     tutorialWaiting: "Over to you",
     tutorialHeldHint: "Time is standing still while this card is up.",
     tutorialStepCount: "Step {index} of {total}",
     tutorialReplay: "Replay the tutorial",
-    tutorialReplayTitle: "Show the tutorial from the start. It begins no new round - the steps wait for their own moment.",
+    tutorialReplayTitle: "Show the tutorial from the start. It sets the board back to the opening of a round, because that is where the first steps are read - the round in progress is given up.",
+    // Appended to the cast card, and only where the cast it names actually pays one. It is a
+    // sentence rather than part of the body so a kit whose one-click ability gives nothing back
+    // is not made to promise something - see the `ability` step.
+    tutorialCastReward: " You will get {energy} Energy for it - what Energy is for comes a few cards later.",
     tutorial: {
       language: {
         title: "Language first",
@@ -1228,11 +1271,15 @@ const I18N = {
       },
       waiting: {
         title: "Play on",
-        body: "The next card needs a board the island is not carrying yet - invaders somewhere reachable, Dahan in a position to swing. Call the next wave and watch; the moment the island provides it, the tutorial picks up on its own."
+        // Three of them, by whichever thing is in the way: the clock is already running, the
+        // wave is waiting on a press, or the dial is on 0x. See tutorialWaitingBodyKey.
+        body: "The next card needs a board the island is not carrying yet - invaders somewhere reachable, Dahan in a position to swing. The waves are already running: watch, and the moment the island provides it, the tutorial picks up on its own.",
+        bodyWave: "The next card needs a board the island is not carrying yet - invaders somewhere reachable, Dahan in a position to swing. The next wave is waiting on you: press {button} and watch; the moment the island provides it, the tutorial picks up on its own.",
+        bodyPaused: "The next card needs a board the island is not carrying yet - invaders somewhere reachable, Dahan in a position to swing. At 0x none is coming: put the dial back on and watch; the moment the island provides it, the tutorial picks up on its own."
       },
       welcome: {
         title: "The island",
-        body: "Eight lands, and the invaders are already ashore: the round opened by landing them. Nothing moves until you say so - read at your own pace."
+        body: "This is the island, divided into {lands} lands. You are an ancient spirit defending it against outside forces - the invaders - and they are already ashore: the round opened by landing them. Nothing moves until you say so - read at your own pace."
       },
       pieces: {
         title: "The pieces",
@@ -1240,11 +1287,19 @@ const I18N = {
       },
       call_wave: {
         title: "The wave is waiting for you",
-        body: "That is why the island is standing still. Press {button} - after that the clock runs, and it does not stop again."
+        body: "That is why the island is standing still. Press {button}. It costs no wave - it simply lets the clock begin. Watch the island for a moment once it does."
+      },
+      pause: {
+        title: "The clock is yours",
+        // Both rings are in the text: the dial, and the wave countdown it stops.
+        body: "That is the game running: the wave countdown over the map is what those seconds were going on, and this dial is how fast they go. 0x stops both outright. Press 0x now - the next few cards are read on a board standing still.",
+        // Once the clock is down - pressed, or stopped by the tutorial on the player's behalf -
+        // the dial is no longer what the card is waiting for. See the `pause` step.
+        bodyStopped: "Time is standing still, the wave countdown with it: that is what 0x is for, and this dial is how fast the game runs from here. The next few cards are read on this still board - {next} carries on."
       },
       continuous: {
         title: "There is no attack phase",
-        body: "{land} is under attack this very moment, and has been since the wave landed. Not later, not on a cue: now. Watch the bar there."
+        body: "{land} is under attack, and has been from the moment the wave landed. Not later, not on a cue: the whole time the clock was running. The bar there is standing where the pause caught it."
       },
       bars: {
         title: "Why the board looks calm",
@@ -1256,35 +1311,54 @@ const I18N = {
       },
       dahan: {
         title: "Defence buys time",
-        body: "In {land} your Dahan cancel what they can - and it still seeps. A defended land is never safe, only slower. Stacking Dahan and walking away is the first idea everyone has, and it does not work."
-      },
-      strike_ready: {
-        title: "Time starts again here",
-        body: "The next thing to learn is a clock, and a clock has to be watched from the top. Time is still stopped - start it yourself when you are ready: 1x runs it normally, 2x runs it twice as fast. Then watch the axe bar over the board."
+        body: "In {land} your Dahan cancel what they can - and it still seeps. A defended land is never safe, only slower. The Dahan pay for it as well: they fall at the same rate however many stand there, so a stack buys exactly as much time as it is deep, and not a second more."
       },
       strike: {
         title: "The Dahan strike back",
-        body: "Their other job, on their own clock - not the wave's. Watch the axe bar fill. When it wraps, the Dahan in {land} swing."
+        body: "They have another job, on their own clock - not the wave's. Start time again on the speed dial, then watch the axe bar over the board. When it wraps, the Dahan in {land} swing."
       },
       track: {
-        title: "The track slides",
-        body: "Build resolves, then Discover - and then the track slides. What was just discovered is the next wave's Build terrain. Reading only the Build slot will not tell you where the next Build lands."
+        title: "How the invaders spread",
+        body: "Every wave the invaders do two things, and this strip announces both. Discover lands fresh Explorers in its terrain - which is exactly how the ones out there arrived. Build then adds new, more powerful invaders wherever something already stands: Explorer, then Town, then City. And then the strip slides: what Discover names now is the next wave's Build terrain."
+      },
+      track_map: {
+        title: "The board says it too",
+        body: "The lands those two terrains name are already outlined up here. Yellow is Discover - that is where the next Explorers come ashore. Red is Build, and it is the louder of the two because if there are invaders present, even stronger invaders are about to set up camp."
       },
       ability: {
         title: "Cast an ability",
-        body: "It costs nothing but its cooldown. Pick one from the bar - if it needs a target, click a land afterwards; the illegal ones are dimmed. After that the round is yours."
+        body: "It costs nothing but its cooldown. Cast {ability} from the bar - one click, and no land to pick.{reward}"
+      },
+      cooldown: {
+        title: "What the cast cost",
+        // Three of them, in the order the step passes through: the wave is due and holding the
+        // clock, the clock is running, the borrowed seconds are spent. See the `cooldown`
+        // step's `bodyKey`.
+        bodyWave: "{ability} is spent, and the sweep crossing its card is the wait before it can be cast again. There is nothing to see of it yet: the next wave is due, and that is what is holding the clock. Press {button} - it then runs for a second or two, and you can watch the sweep travel.",
+        body: "{ability} is spent, and the sweep crossing its card is the wait before it can be cast again. The clock is running for a second or two so you can watch it travel - it stops again on its own.",
+        bodyStopped: "{ability} is spent, and the sweep crossing its card is the wait before it can be cast again. The clock was let run for a second or two so you could see it move - it is stopped again now."
       },
       kit: {
         title: "Reading the bar",
-        body: "The spirit's whole kit stands here from the first round, the locked cards included - each one carries what it costs in Energy. The sweep across a card is its cooldown; beyond that, casting costs nothing."
+        body: "The spirit's whole kit stands here from the first round, the locked cards included - each one carries what it costs in Energy to unlock. Beyond the cooldown you have just watched, casting itself costs nothing."
       },
       energy: {
         title: "What Energy buys",
-        body: "Energy comes from defeated invaders, and it is spent right here: unlocking a locked ability, buying Focus to cut a cooldown, or raising an ability a tier. None of it survives the round."
+        body: "Energy comes from defeated invaders and abilities like {boon}, and it is spent right here: unlocking new abilities, or raising your {innate} a Tier. None of all that survives the round."
       },
       push: {
-        title: "What a push does",
-        body: "{ability} kills nothing - it shoves a unit into a neighbouring land. The damage does not stop, it starts happening somewhere else, and where you send it is the whole decision. Cities are built into the land and never move."
+        title: "Push one away",
+        // Four of them: the ask, and the three answers to why nothing can be pushed - the wave
+        // is waiting on its button, the clock is on 0x, or the board simply needs a moment.
+        // See the `push` step's `bodyKey`.
+        body: "{ability} kills nothing on {tier} - it shoves a unit into the land next door. Do it once yourself: the card in the bar first, then one of the lands that stay bright. The damage does not stop, it starts happening somewhere else - where you might be able to defend better.",
+        bodyWave: "{ability} shoves a unit into the land next door instead of killing it - only there is nothing out there right now that it could shove. The tutorial has stopped holding the clock for that: press {button}, and the wave puts invaders ashore for you to push.",
+        bodyPaused: "{ability} shoves a unit into the land next door instead of killing it - only there is nothing out there right now that it could shove. The clock is on 0x, and no wave lands anything while it is: set it running again and they will come.",
+        bodyEmpty: "{ability} shoves a unit into the land next door instead of killing it - only there is nothing out there right now that it could shove. The clock is running again for that: wait for the next wave, and there will be something to push."
+      },
+      play_on: {
+        title: "The round is yours",
+        body: "That is everything the fight needed said. From here you play it: call waves with {button}, cast whatever is off cooldown, and keep an eye on the Blight. The tutorial has nothing more to say until the round ends - it will end, and the rest is waiting in the shop when it does."
       },
       round_lost: {
         title: "Losing is the progress",
@@ -1296,7 +1370,7 @@ const I18N = {
       },
       next_round: {
         title: "And around again",
-        body: "Press {button}. The board is set again, the waves go back to waiting for you, and everything Fear bought is already standing. That is the loop: play until Blight calls it, spend, repeat."
+        body: "The shelf stays open as long as you want it - buy anything else first if you like. Then {button}: the board is set again, the waves go back to waiting for you, and everything Fear bought is already standing. That is the loop: play until Blight calls it, spend, repeat."
       },
       energy_dies: {
         title: "What the round takes with it",

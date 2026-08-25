@@ -44,6 +44,7 @@ Define the canonical save shape for the round-based redesign.
     "purchased": {}
   },
   "tutorial": {
+    "armed": false,
     "seenStepIds": {},
     "currentStepId": null,
     "stepMark": null,
@@ -198,20 +199,31 @@ Specified in [11-tutorial.md](./11-tutorial.md#state). One top-level key, `tutor
 wipe. This is progress through content, which is closer to `meta.*`, but it is not earned and
 not spent, so it gets its own key rather than diluting either.
 
+- `armed` — whether this save may be taught at all. `false` by default, set by
+  `createFreshGameState` and by the Replay button and by nothing else, and read as the first
+  line of every tutorial entry point
+  ([11-tutorial.md](./11-tutorial.md#when-the-tutorial-is-allowed-to-run)).
 - `seenStepIds` — every step already retired, by id. A map rather than a list, because steps
   are added between versions and a save must never re-teach one it has seen because a later
   one was inserted ahead of it.
 - `currentStepId` — the step on screen, or `null`. Held in state rather than in `ui.js` so a
   reload mid-step resumes on it: the round it is explaining resumed too.
-- `stepMark` — one number a step took a reading of when it was pinned, for the two steps whose
-  subject is a thing that *changed* rather than a thing that is true. `null` for every other
-  step, and cleared whenever a step is retired.
+- `stepMark` — one number a step took a reading of when it was pinned, for the three steps
+  whose subject is a thing that *changed* rather than a thing that is true — a count for two of
+  them and a round-time for the third. `null` for every other step, and cleared whenever a step
+  is retired.
 - `stepReleased` — the player has handed the clock back to the step in front of them, by
-  pressing a running speed on the dial. Only `strike_ready` reads it
+  pressing a running speed on the dial. Only `strike` reads it
   ([11-tutorial.md](./11-tutorial.md#the-script)), and like `stepMark` it belongs to the pinned
   step rather than to the save: taken fresh when a step is pinned, cleared when one is retired.
-  A flag rather than a reading of `ui.gameSpeed`, because the dial ships at `1x` and the press
-  the card asks for is `1x` — there is no value to compare against, only an act.
+  A flag rather than a reading of `ui.gameSpeed`, because the dial is on `0x` under the hold and
+  what the card is asking for is an act, not a value.
+- `dialParked` — the dial position the tutorial borrowed while a step holds the clock, or `null`
+  when it has borrowed none ([11-tutorial.md](./11-tutorial.md#the-dial)). A holding step puts
+  `ui.gameSpeed` on `0x` so the control agrees with the island, and this is what it owes back.
+  Carried across a save for the same reason `stepMark` is: a save written mid-hold is a dial on
+  a `0x` the tutorial put there, and a debt dropped on the way through disk is a player left at
+  `0x` with nothing left that owes them a speed. Cleared by any press of `setGameSpeed`.
 - `dismissed` — the player pressed Skip. Distinct from having seen everything: it also
   silences every deferred beat that has not fired yet.
 
@@ -549,12 +561,13 @@ to resume mid-effect beyond "which ability is waiting for a click."
   values that are exactly `true` — the same rule `upgrades.purchased` follows. A
   `currentStepId` naming an unknown or already-retired step normalizes to `null`, and
   `stepMark` and `stepReleased` normalize to `null`/`false` with it.
-- **A save with no `tutorial` key at all and `meta.bestWaveReached > 0` loads with the whole
-  tutorial script already retired** (`TUTORIAL_SCRIPT_STEP_IDS`). Every other absent key
-  normalizes to the fresh default, and here that default would teach the first round to a
-  player who has been playing for a week. The deferred beats are deliberately *not* silenced:
-  a veteran who has never seen Reclaim explained still benefits from that one. A keyless save
-  that has never finished a round is taught from step one, which is the honest answer for it.
+- **`tutorial.armed` normalizes to `true` only if the save says so**, and a save that does not
+  carry it — which is every save written before the flag existed, including every save written
+  before the tutorial did — loads silent. `normalizeTutorial` reads nothing else about the save
+  to decide it. The earlier answer inferred it from `meta.bestWaveReached`, which retired the
+  script for a veteran and taught it to every other old save; the flag replaces the inference
+  outright. See
+  [11-tutorial.md](./11-tutorial.md#when-the-tutorial-is-allowed-to-run).
 - `invaders`, `invaderDamage`, and `dahan` must be filled for every land ID.
 - `round.status` must be `running` or `ended`, and normalizes to `running` otherwise.
 - `round.blight` is clamped to `[0, round.blightThreshold]`.

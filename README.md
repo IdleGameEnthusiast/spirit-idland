@@ -17,8 +17,9 @@ whether the next wave arrives on its own or waits to be called. Neither changes 
 
 Typing `playtester` into the redeem bar at the foot of the page switches on the playtest
 tools: an `8x` button on the dial, a `+100` button inside each of the two currency readouts,
-and a line in the redeem bar counting what the cycle has generated and spent in Fear. A button
-beside the same input takes them away again. Nothing in the rules reads the flag — see
+a line in the redeem bar counting what the cycle has generated and spent in Fear, and the
+footer's **Replay the tutorial** button, which is behind the code because replaying costs the
+round in progress. A button beside the same input takes them away again. Nothing in the rules reads the flag — see
 [docs/spec/06-ui-contract.md](docs/spec/06-ui-contract.md#playtest-tools).
 
 ## Running it

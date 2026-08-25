@@ -25,7 +25,10 @@ island board, and the between-round shop.
   holds, with the gate named first because it is the one with a button waiting to be pressed.
   The tutorial hold needs no reading of its own on the tile: it takes the same treatment `0x`
   gets, because the tile reads `effectiveGameSpeed` rather than the dial, and the coach card
-  standing over the board is what names the reason in words.
+  standing over the board is what names the reason in words. **The dial agrees with it**: a
+  holding step parks the player's speed and puts the button on `0x` while it holds
+  ([11-tutorial.md](./11-tutorial.md#the-dial)), so a still island is never drawn under a
+  control claiming `1x`.
 - **A clock running at a speed the dial does not show must say so too.** The fast-forwarded
   opening (`presence_deep_water_comes`) is a third answer for the wave tile: the countdown is
   running, just fifty times too fast to read, so the tile says `waveFastForwardValue` instead
@@ -1031,6 +1034,21 @@ answers "what just happened, and in what order", lives over the board, and is go
   those names to elements (`TUTORIAL_ANCHORS`), which is what keeps the engine free of the DOM
   — the same rule `legendRows`' glyphs follow. One name may answer with several nodes, and the
   spotlight then rings the group.
+- **A step may point at more than one thing, and each gets its own ring.** The card carries
+  `anchors` as well as `anchor`; three steps use it — the dial and the countdown it stops, the
+  axe bar and the land it lands in, and the shop button on its own while the shelf beside it
+  stays open. The card is placed clear of **all** of them, not just the first, because a card
+  clear of one ring and over another covers half of what it is talking about.
+- **The dim sheet and the rings are separate elements.** The sheet was a rectangle with a
+  `100vmax` spread shadow for a long time, where the hole was simply where the element was —
+  the cheapest possible single hole, and one that cannot be a second one, because two such
+  elements dim each other's cutout. So `#tutorialDim` carries every hole as a `clip-path:
+  path(evenodd, …)` and `#tutorialSpotlight` hosts one `.tutorial-ring` per anchor. Every
+  hole is written from the same path commands in the same order, which is what lets the sheet
+  transition between steps instead of snapping.
+- **A card that gates nothing dims accordingly.** The deferred beats and `play_on` all arrive
+  over a game the player is still playing, and a sheet dark enough to read as modal says the
+  opposite of what those cards say (`.tutorial-dim.is-advisory`).
 - **A ring is drawn around what the step is about, and never around a dead surface.** The
   board's vitals strip is laid *over* the top edge of the board frame and five of its six tiles
   take no pointer events at all, so a ring round the frame rings six numbers along with the
@@ -1042,32 +1060,69 @@ answers "what just happened, and in what order", lives over the board, and is go
   player pressing the very control the spotlight is drawn around need everything under the dim
   sheet to stay live. The spotlight is a ring of shadow around a hole, not a lid.
 - **But a script step gates the page.** What may be pressed under a card is the step's own
-  `allows` list and nothing else, enforced by capture-phase listeners in `ui.js` rather than
-  by disabling controls — no button changes its own state, and no handler in the file has to
+  `allows` list — plus the **language toggle**, which no card ever takes away
+  ([11-tutorial.md](./11-tutorial.md#a-step)) — and nothing else, enforced by capture-phase
+  listeners in `ui.js` rather than by disabling controls — no button changes its own state, and no handler in the file has to
   know a tutorial exists. The page does not scroll under one either: the step scrolls its
-  anchor into view once when it arrives, and refuses wheel, touch and the scrolling keys after
-  that, because a spotlight measured in viewport coordinates cannot chase a moving page. A
-  deferred beat gates nothing: it arrives over a round already being played.
+  anchor into view once when it arrives — its `scrollAnchor`, which is usually the same thing
+  the ring is drawn round and occasionally is a wider one — or, on a step with several rings,
+  whichever one the player has to act on next — because a ring round two words inside
+  a panel still wants the panel brought into view whole — and after that refuses wheel, touch and the scrolling
+  keys **wherever they land, the card's own surface included**, and puts the offset back if the
+  browser's scrollbar is dragged — that one has no event to cancel
+  ([11-tutorial.md](./11-tutorial.md#holding-the-page-still)). A spotlight measured in viewport
+  coordinates cannot chase a moving page. A deferred beat gates nothing and locks nothing: it
+  arrives over a round already being played.
 - **A step that advances on doing something has no Next button.** The card shows a waiting
   mark instead. A Next button standing in for the thing itself would let a player finish the
   tutorial without ever having found the ability bar.
+
+  The button's **word** comes off the card as `nextLabel`, not out of `ui.js`: the last card of
+  the sequence says **Finish tutorial** where every other one says Next, because a Next with
+  nothing behind it promises a card that is not coming
+  ([11-tutorial.md](./11-tutorial.md#the-deferred-beats)).
+
+  One card sits between the two: `pause` asks for a press and then keeps talking, so it keeps
+  its Next and the button is drawn `disabled` until the press has been made
+  ([11-tutorial.md](./11-tutorial.md#a-step)). Drawn-and-dead rather than absent, because a
+  button that appears only once the player has done the thing is a button nobody sees arrive.
+  Once the press *has* been made the card swaps to a second body and asks for Next instead: a
+  card still asking for `0x` on a board that is already stopped is asking twice for one press,
+  and pointing at the one control that would undo it.
 - **A wait is a card too, never a blank screen.** When a step is holding the queue for a board
   that has not arrived, the engine answers with the waiting card
   ([11-tutorial.md](./11-tutorial.md#forwards-only-and-waiting)) rather than with nothing. It
-  gates the page like a script step, allows the wave button and the lands, and holds no clock —
-  the clock is the thing it is waiting on. Showing nothing was the bug it replaced: with the
-  shipped manual gate, an empty screen over a still island left the only way forward to a
-  button the player had not been told to press again.
+  gates the page like a script step, allows the wave button, **the speed dial** and the lands,
+  and holds no clock — the clock is the thing it is waiting on. Showing nothing was the bug it
+  replaced: with the shipped manual gate, an empty screen over a still island left the only way
+  forward to a button the player had not been told to press again.
+
+  It also names, and rings, whichever of the two controls is actually in the way — the wave
+  button while the gate holds, the dial while the clock is on `0x`, neither while the waves are
+  running ([11-tutorial.md](./11-tutorial.md#the-waiting-card)). Naming only the wave button
+  deadlocked the tutorial on the step after `pause`: a stopped clock never arms it.
 - **The card is rewritten when the step changes, and only then.** Its position is patched every
   frame — the board moves under a step pointing at a land, and the rail scrolls under one
   pointing at a panel — but rewriting the markup would restart the entrance animation ten
   times a second. The spotlight is measured in viewport coordinates, so `resize` and `scroll`
   redraw too: most of the tutorial runs at a held clock, where there is no tick to catch up.
+
+  The render signature is the step id, the language, whether the card has a Next button,
+  whether that button is armed, **whether it is holding the clock**, and **the body text
+  itself** — that last one because a card may have more than one body and swap between them
+  without changing anything else about itself, which is exactly what the waiting card does. So a
+  step that starts
+  the board running and then stops it (`pause`, `cooldown`) is redrawn at the moment it stops
+  it, and one whose Next arms itself mid-card is redrawn then. That is the point rather than
+  a cost: the "time is standing still" line is part of the card, and a card that acquired one
+  silently would be claiming a stop it had not announced.
 - **The card never restates a figure the legend owns.** A step may point at the legend —
   `pieces` does — but the moment a card quotes a number the legend also quotes, there are two copies of
   it and one of them will be wrong later.
 - **Skip is on every card; Replay is in the footer** with the save controls, because it is
-  about the save's record of what has been taught rather than about the round.
+  about the save's record of what has been taught rather than about the round. Replay is one of
+  the playtest tools and is hidden until the code is redeemed — see
+  [Playtest Tools](#playtest-tools).
 
 ## Live Update Rules
 
@@ -1161,6 +1216,12 @@ carry: `ui.playtest` is the one flag in the state no rule reads.
     number a balance pass reads. It is still counted, because it is still spendable:
     `generated + granted - spent` is the bank, and a reader can check the line against the
     purse
+- **The tutorial's Replay button**, in the footer beside the save controls where it already
+  sat, now shown only while the tools are on. It gives up the round in progress and re-seeds the
+  board — the script is written against a round that has not started, so it cannot be replayed
+  without one — which is a fair price on a save that is minutes old and a bad one on a save that
+  is not. That makes it a tool for looking at the script rather than a control a player of a
+  progressed save has any use for, so it is behind the same code the rest of them are
 - **A "hide playtest tools" button** beside the redeem input, and only while the tools are on.
   It puts the page back the way it plays; typing the code again brings them back. It lives in
   the redeem bar rather than travelling to whichever panel it hides, because that bar is where

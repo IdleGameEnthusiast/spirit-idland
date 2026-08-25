@@ -813,23 +813,50 @@ before the auto-cast toggle existed. The rule they enforce is in
    card leaves live, the card names that button, and pressing it rewrites the card in place
    rather than dropping it. `tutorialHoldsClock` is **false** there — the wave gate is already
    holding the opening, and the tutorial must not claim credit for a stop it did not cause.
-2. Advancing through the eighteen script steps in order retires each id exactly once — which
+2. Advancing through the twenty-one script steps in order retires each id exactly once — which
    means the walk has to lose a round to reach the shop phase at the end of it.
 3. `tick()` credits **zero** game seconds while a holding step is on screen, at every dial
    position, and the hold outranks a fast-forwarded opening.
 4. Releasing the hold resumes the round with the board it froze — no wave resolved, no Blight
    gained, no fraction accrued, no cooldown ticked — and the fight picks up from exactly there.
-5. The one step whose subject is a countdown (`strike`) does **not** stop it, and is retired by
-   the strike landing rather than by a click. The card in front of it (`strike_ready`) does the
-   opposite: it holds the clock, spends no part of the axe bar, and is retired only by
+5. The one step whose subject is a countdown (`strike`) is read in two halves off one card. It
+   opens **holding** the clock, spends no part of the axe bar, and points at the speed dial;
    `releaseTutorialHold` — which every other step refuses, and which `ui.js` calls for a chosen
-   speed above zero, `0x` being the clock staying stopped rather than a hand-over.
+   speed above zero, `0x` being the clock staying stopped rather than a hand-over — hands the
+   clock back and the strike landing is what retires it. Its rings are the axe bar and the land
+   in both halves, the dial joining them only while the press is outstanding, and the scroll
+   following the sentence from the one to the other.
+5a. `pause` keeps its Next button and refuses it until time is actually stopped, whether the
+   player pressed `0x` or the grace stopped it for them; the card stays up to be finished after.
+5b. A holding step parks the dial on `0x` and hands back what it borrowed the moment nothing is
+   holding. A press of the dial cancels the debt, and a brake the player pressed under a card
+   that allows the dial is not undone ([11-tutorial.md](./11-tutorial.md#the-dial)).
+5c. Replay sets the round back to its opening — clock at zero, no wave resolved, gate held, dial
+   at `DEFAULT_GAME_SPEED`, nothing parked — and leaves **every** script step unseen.
 6. A step the script has moved past never comes back: once anything later in its phase has
    been retired it is offered no more, whether it ever got to speak or not.
 7. A step whose subject the board is not carrying yet holds the queue behind it and speaks the
    moment the board can carry it. While it waits, `tutorialWaitingOn` names it and
    `tutorialCard` answers with the **waiting card**: gated, holding no clock, no Next and no
-   number in the count, allowing the wave button and the lands but never the ability bar.
+   number in the count, allowing the wave button, the dial and the lands but never the ability
+   bar.
+   **And it names whichever thing is in the way, the dial included.** With the gate holding it
+   asks for the wave button by that button's own label; with the dial on `0x` — where the
+   player is left by `pause`, having been asked for exactly that press — it asks for the dial
+   and rings it; with the waves already running it asks for nothing and points at the board.
+   Pointing only at the wave button deadlocked the tutorial outright, because a stopped clock
+   never arms it ([11-tutorial.md](./11-tutorial.md#the-waiting-card)).
+7a. The card about the sweep gets its peek **with the wave standing due**, which is the state
+   it is always reached in: both of round one's clocks are spent by the same tick, so the wrap
+   the strike step waits for lands on the very second the wave comes due, and every card
+   between there and here holds the clock. With the gate shut the card claims no hold, names
+   the wave button and leaves it live, and nothing moves; the press is what starts the peek,
+   which then runs `TUTORIAL_COOLDOWN_PEEK_SECONDS` and no more. Handed back onto a shut gate
+   it bought nothing at all — a dial reading `1x` above an island standing still
+   ([11-tutorial.md](./11-tutorial.md#the-script)).
+7b. **Both round-one walks press only what the card in front of them leaves live**, which is
+   what makes them a proof about the screen rather than about the engine. Pressing the wave
+   button unconditionally is what hid 7a.
 8. The cast step waits for a bar it can actually be answered from. With every unlocked ability
    cooling, `castableAbilityId` is `null`, the card does not pin, and nothing holds the clock
    the cooldowns have to run out on — the deadlock it would otherwise sit in forever, since the
@@ -845,21 +872,39 @@ before the auto-cast toggle existed. The rule they enforce is in
     shop phase, none of which holds a clock. `next_round` is the exception the pin makes room
     for: it is retired by the round starting, which is the same event that ends its phase.
 12. A script card names what it leaves clickable; a deferred beat gates nothing and names
-    nothing.
+    nothing — and neither does `play_on`, the one script step that opts out of the gate. That
+    card holds no clock, names the wave button, and time really does run underneath it. The
+    last card of all, `next_round`, rings the button alone and leaves `upgradeList` live, so
+    the shelf the card before it explained can still be spent from.
 13. `dismissTutorial` silences the deferred beats as well as the script, and `restartTutorial`
     clears both without starting a round.
 14. Every step id has a non-empty `title` and `body` in **both** languages — the waiting card
-    included, which is in neither registry and so has to be named by the check itself — and
-    every anchor and every allowance names something that is a semantic name rather than a
-    selector.
+    included, which is in neither registry and so has to be named by the check itself, and the
+    extra bodies with it (`pause.bodyStopped`, all three of `cooldown`'s, and the wait's
+    `bodyWave` and `bodyPaused`) — and every anchor a step names, of however many, is a
+    semantic name rather than a selector, as is every allowance.
 15. A save round-trips `tutorial` intact and resumes on the same card. A save with no
     `tutorial` key loads to the agreed default: taught from step one if it has never finished
     a round, the whole script already retired if it has, and the deferred beats live either
     way.
+16. **The opening costs one press, not two.** `call_wave` is retired by the clock actually
+    starting — on the shipped manual gate the first press costs no wave, it merely lets time
+    begin — and `pause` takes over from it over a board that is genuinely running.
+17. **`pause` is answered by `0x`, and answers itself for a player who ignores it.** Pressing
+    `0x` retires it; leaving the dial alone stops the clock with `TUTORIAL_PAUSE_GRACE_SECONDS`
+    still on the wave countdown, so the lesson never costs the wave. Either way the dial keeps
+    reading the player's own choice and the cards after it are read on a still board — and the
+    card stops asking for `0x` once time is down, naming Next instead.
+18. **The track is taught twice over, once on each surface**: `track` rings the Build/Discover
+    strip alone rather than the escalation ladder sharing its panel, and `track_map` follows it
+    onto the board where the same forecast is already drawn as outlines.
+19. **The cast card names a targetless ability** — one press and no land to pick — and
+    `cooldown` then hands the clock back for `TUTORIAL_COOLDOWN_PEEK_SECONDS` so the sweep is
+    seen moving, freezes it again, and stays up to be read.
 
 ## Current Validation Status
 
-**715 automated checks, all passing.** Coverage by file:
+**723 automated checks, all passing.** Coverage by file:
 
 | File | Covers |
 | --- | --- |

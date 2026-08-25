@@ -99,8 +99,12 @@ const dom = {
   waveControlsTile: document.getElementById("waveControlsTile"),
   dahanTile: document.getElementById("dahanTile"),
   trackPanel: document.getElementById("trackPanel"),
+  trackStrip: document.getElementById("trackStrip"),
   abilitiesPanel: document.getElementById("abilitiesPanel"),
   tutorialLayer: document.getElementById("tutorialLayer"),
+  // The sheet, and the host the rings are built inside. Two elements because a step may ring
+  // more than one thing - see the note beside .tutorial-dim in app.css.
+  tutorialDim: document.getElementById("tutorialDim"),
   tutorialSpotlight: document.getElementById("tutorialSpotlight"),
   tutorialCard: document.getElementById("tutorialCard"),
   tutorialStepCount: document.getElementById("tutorialStepCount"),
@@ -2641,6 +2645,11 @@ function patchPlaytestTools(state) {
   dom.playtestFearBtn.hidden = !on;
   dom.playtestHideBtn.hidden = !on;
   dom.playtestFearTally.hidden = !on;
+  // Replay is in this set rather than beside the save controls it sits next to: it gives up the
+  // round in progress and re-seeds the board, which is a fine price on a save that is minutes
+  // old and a bad one on a save that is not. It is a tool for looking at the script, so it is
+  // behind the same code the rest of the looking-at-the-game tools are.
+  dom.tutorialReplayBtn.hidden = !on;
   // Patched here rather than in the static text, because these are numbers rather than labels:
   // they move while the language sits still. The granted column is only written once something
   // has been granted - a row of zeroes teaches nothing and makes the line harder to read.
@@ -2766,6 +2775,8 @@ const TUTORIAL_ANCHORS = {
   blightTile: () => dom.blightTile,
   dahanTile: () => dom.dahanTile,
   trackPanel: () => dom.trackPanel,
+  // The two slots on their own, without the escalation ladder that shares the panel with them.
+  trackStrip: () => dom.trackStrip,
   abilitiesPanel: () => dom.abilitiesPanel,
   abilityBar: () => dom.abilityBar,
   shopPanel: () => dom.shopPanel,
@@ -2786,6 +2797,10 @@ const TUTORIAL_ANCHORS = {
 const TUTORIAL_ANCHORS_BELOW_HUD = new Set(["island"]);
 
 const TUTORIAL_SPOTLIGHT_PAD = 8;
+// The corner the ring is drawn with, and so the corner its hole in the sheet is cut with. One
+// figure rather than two, because a hole that did not match its ring would show as a sliver of
+// undimmed page along the curve. Mirrored from .tutorial-ring in app.css.
+const TUTORIAL_SPOTLIGHT_RADIUS = 14;
 const TUTORIAL_CARD_GAP = 14;
 // How much clear air the auto-scroll leaves around what it is bringing into view.
 const TUTORIAL_SCROLL_MARGIN = 28;
@@ -2818,6 +2833,23 @@ function tutorialAnchorNodes(anchor) {
     return card ? [card] : [];
   }
   return tutorialNamedNodes(anchor.id);
+}
+
+/* Several rings as the one box that holds them all, or null for none. What the card is placed
+ * against: the thing it must not cover is everything the step is pointing at. */
+function tutorialRectUnion(rects) {
+  if (!rects.length) return null;
+  let top = Infinity;
+  let left = Infinity;
+  let bottom = -Infinity;
+  let right = -Infinity;
+  for (const rect of rects) {
+    top = Math.min(top, rect.top);
+    left = Math.min(left, rect.left);
+    bottom = Math.max(bottom, rect.top + rect.height);
+    right = Math.max(right, rect.left + rect.width);
+  }
+  return { top, left, width: right - left, height: bottom - top };
 }
 
 /* Where on the viewport those nodes are, together and padded, or null when there are none.
@@ -2865,6 +2897,54 @@ function tutorialAnchorRect(nodes, anchor) {
   };
 }
 
+/* As many ring elements as the step is pointing at things, reused between steps rather than
+ * rebuilt.
+ *
+ * Reuse is what lets a ring slide: two steps that both point at one thing keep the same
+ * element, and the CSS transition on it carries the eye from one anchor to the next. A pool
+ * that was cleared and refilled every frame would jump on every step and animate on none.
+ */
+function tutorialRingNodes(count) {
+  const host = dom.tutorialSpotlight;
+  while (host.children.length < count) {
+    const ring = document.createElement("div");
+    ring.className = "tutorial-ring";
+    host.appendChild(ring);
+  }
+  while (host.children.length > count) host.removeChild(host.lastChild);
+  return Array.prototype.slice.call(host.children);
+}
+
+// One hole, as the path commands that cut it: a rounded rectangle, wound the opposite way
+// round from the sheet it is subtracted from. Rounded to whole pixels, because the string is
+// rebuilt every frame and a fractional one is a hundred characters of noise per hole.
+function tutorialHolePath(rect) {
+  const x = Math.round(rect.left);
+  const y = Math.round(rect.top);
+  const w = Math.round(rect.width);
+  const h = Math.round(rect.height);
+  const r = Math.round(Math.min(TUTORIAL_SPOTLIGHT_RADIUS, w / 2, h / 2));
+  return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}`
+    + `V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}`
+    + `H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}`
+    + `V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+}
+
+/* The sheet with its holes in it: the viewport as one rectangle, every anchor subtracted.
+ *
+ * `evenodd` is what does the subtracting, and it is why the holes can be any number: the sheet
+ * is one subpath and each hole is another, and a point inside an odd number of them is out.
+ * The commands are the same in the same order for every hole, which is what lets the clip path
+ * transition between two steps rather than snapping - see .tutorial-dim.is-settled.
+ */
+function tutorialDimClip(rects) {
+  const w = Math.ceil(window.innerWidth);
+  const h = Math.ceil(window.innerHeight);
+  let d = `M0 0H${w}V${h}H0Z`;
+  for (const rect of rects) d += tutorialHolePath(rect);
+  return `path(evenodd, "${d}")`;
+}
+
 /* Below the spotlight, above it, or beside it - whichever leaves the card clear of the thing
  * it is pointing at. Centred when there is no spotlight at all, and clamped into the viewport
  * in every case, because a card half off the edge is a card with a Skip button nobody can
@@ -2874,6 +2954,10 @@ function tutorialAnchorRect(nodes, anchor) {
  * ability bar and the shop are both taller than half the screen, and for the two steps that
  * point at them every vertical placement puts the card on top of the panel it is asking the
  * player to look at.
+ *
+ * `rect` is every ring the step has, taken together - see tutorialRectUnion. A card placed
+ * clear of the first ring and over the second is a card covering half of what it is talking
+ * about, which is the one thing the placement exists to prevent.
  */
 function placeTutorialCard(rect) {
   const card = dom.tutorialCard;
@@ -2930,13 +3014,19 @@ function renderTutorialCard(state, card) {
   dom.tutorialTitle.textContent = card.title;
   dom.tutorialBody.textContent = card.body;
 
-  // Only where the tutorial is actually the reason time has stopped. On steps 1 to 3 the wave
-  // gate is holding and the tutorial must not claim the credit.
+  // Only where the tutorial is actually the reason time has stopped. On the opening steps the
+  // wave gate is holding and the tutorial must not claim the credit.
   dom.tutorialHeldHint.textContent = card.holdsClock ? t.tutorialHeldHint : "";
   dom.tutorialHeldHint.hidden = !card.holdsClock;
 
-  dom.tutorialNextBtn.textContent = t.tutorialNext;
+  // The word is the card's, not the button's: the last card of the sequence says Finish
+  // where every other one says Next. See tutorialStepNextKey.
+  dom.tutorialNextBtn.textContent = card.nextLabel || t.tutorialNext;
   dom.tutorialNextBtn.hidden = !card.advancesOnClick;
+  // Drawn and dead rather than absent, on the one card that has a condition on its own button:
+  // the player is being asked to press something else first, and a Next that appears only once
+  // they have is a Next nobody sees arrive.
+  dom.tutorialNextBtn.disabled = card.advancesOnClick && !card.canAdvance;
   dom.tutorialWaiting.textContent = t.tutorialWaiting;
   dom.tutorialWaiting.hidden = card.advancesOnClick;
   dom.tutorialSkipBtn.textContent = t.tutorialSkip;
@@ -3004,6 +3094,33 @@ let tutorialLayerWasHidden = true;
  */
 let tutorialTrackingUntil = 0;
 
+/* Where the page is to stay while a gated card is up, or null when it may move.
+ *
+ * Refusing wheel and touchmove is most of holding it still, and for a long time it was all of
+ * it - which left two ways through. Dragging the scrollbar is neither of those events, and a
+ * wheel over the card itself was deliberately let past on the theory that the card might have
+ * something to scroll, which it never has: the card is a fixed grid of four lines, so the
+ * gesture fell through to the page every time. Both moved the board out from under a
+ * spotlight measured in viewport coordinates.
+ *
+ * A scrollbar drag has no event to cancel - the page has already moved by the time anything
+ * is told - so the position is remembered and put back instead. That is a frame of movement
+ * rather than none, and it is the only answer a scrollbar has.
+ *
+ * Null while the page is legitimately moving: no gate up, or the step's own auto-scroll still
+ * in flight. It is re-taken as soon as that settles, so the lock is always the position the
+ * step chose rather than the one it was pinned at.
+ */
+let tutorialScrollLock = null;
+
+function holdTutorialScroll() {
+  if (tutorialScrollLock === null) return;
+  // A scroll inside the event log moves no window offset, so this simply does nothing there
+  // and the listener does not have to work out which element was scrolled.
+  if (Math.abs(window.scrollY - tutorialScrollLock) < 1) return;
+  window.scrollTo(0, tutorialScrollLock);
+}
+
 /* Bringing a step's subject into view, once, when the step is pinned.
  *
  * The two the sequence turns on are the reason this exists at all: the legend is under the
@@ -3035,6 +3152,7 @@ function scrollTutorialAnchorIntoView(nodes) {
 
   tutorialTrackingUntil = nowMs() + 1200;
   dom.tutorialSpotlight.classList.add("is-tracking");
+  dom.tutorialDim.classList.add("is-tracking");
   window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: "smooth" });
 }
 
@@ -3046,16 +3164,25 @@ function patchTutorial(state) {
     renderCache.tutorialStep = null;
     tutorialLayerWasHidden = true;
     setTutorialGate(null);
+    tutorialScrollLock = null;
     return;
   }
 
   const justAppeared = tutorialLayerWasHidden;
   tutorialLayerWasHidden = false;
   dom.tutorialSpotlight.classList.toggle("is-settled", !justAppeared);
+  dom.tutorialDim.classList.toggle("is-settled", !justAppeared);
   dom.tutorialLayer.hidden = false;
-  // Keyed on the language too: a step already on screen when the toggle is pressed has to be
-  // rewritten, and its id has not moved.
-  const signature = `${card.id}|${currentLang(state)}|${card.advancesOnClick}|${card.holdsClock}`;
+  /* Keyed on the language too: a step already on screen when the toggle is pressed has to be
+   * rewritten, and its id has not moved.
+   *
+   * And on the words themselves, for the same reason one step further out: a card may have more
+   * than one body and change which one it is reading without changing anything else about
+   * itself. The waiting card is the case that forced it - its id, its buttons and its hold are
+   * all fixed, and the sentence naming what is in the way is the only thing that moves. Every
+   * body is fixed for as long as its card is pinned, so this compares equal frame after frame
+   * exactly as the id did. */
+  const signature = `${card.id}|${currentLang(state)}|${card.advancesOnClick}|${card.canAdvance}|${card.holdsClock}|${card.body}`;
   const stepChanged = renderCache.tutorialStep !== signature;
   if (stepChanged) {
     renderTutorialCard(state, card);
@@ -3066,22 +3193,57 @@ function patchTutorial(state) {
 
   // Every frame, and cheap: a rect read per node and four style writes. The board moves under
   // a step that is pointing at a land, and the page scrolls under one pointing at a panel.
-  const nodes = tutorialAnchorNodes(card.anchor);
-  if (stepChanged) scrollTutorialAnchorIntoView(nodes);
+  //
+  // A card may point at several things at once - the dial and the countdown it stops, the axe
+  // bar and the land it lands in - so this is a list, and `nodes` below is the first of them:
+  // what the scroll falls back to when the step names no separate scroll anchor.
+  const anchors = card.anchors && card.anchors.length ? card.anchors : (card.anchor ? [card.anchor] : []);
+  const nodes = anchors.length ? tutorialAnchorNodes(anchors[0]) : [];
+  // The scroll reads its own anchor, which is usually the same one and occasionally is not: a
+  // ring drawn round two words inside a panel still wants the panel brought into view whole.
+  // Falls back to the ring's nodes where the step names no second anchor.
+  if (stepChanged) {
+    const scrollNodes = tutorialAnchorNodes(card.scrollAnchor);
+    scrollTutorialAnchorIntoView(scrollNodes.length ? scrollNodes : nodes);
+  }
   if (tutorialTrackingUntil && nowMs() >= tutorialTrackingUntil) {
     tutorialTrackingUntil = 0;
     dom.tutorialSpotlight.classList.remove("is-tracking");
+    dom.tutorialDim.classList.remove("is-tracking");
   }
 
-  const rect = tutorialAnchorRect(nodes, card.anchor);
-  dom.tutorialSpotlight.hidden = !rect;
-  if (rect) {
-    dom.tutorialSpotlight.style.top = `${rect.top}px`;
-    dom.tutorialSpotlight.style.left = `${rect.left}px`;
-    dom.tutorialSpotlight.style.width = `${rect.width}px`;
-    dom.tutorialSpotlight.style.height = `${rect.height}px`;
+  // Dropped for as long as the step's own scroll is running, and re-taken the moment it
+  // settles - so the page is pinned to where the step meant to leave it. A deferred beat gates
+  // nothing and locks nothing: it arrives over a round being played, and taking the scrollbar
+  // away from that round is the same hostage-taking the gate itself refuses to do.
+  if (!card.gated || tutorialTrackingUntil) tutorialScrollLock = null;
+  else if (tutorialScrollLock === null) tutorialScrollLock = window.scrollY;
+
+  // One rect per anchor that is actually on the page. An anchor whose node is missing - a
+  // panel still hidden, a land the board has not drawn - drops out rather than being drawn at
+  // nothing, which is the same answer a single missing anchor always got.
+  const rects = [];
+  for (const anchor of anchors) {
+    const found = tutorialAnchorRect(tutorialAnchorNodes(anchor), anchor);
+    if (found) rects.push(found);
   }
-  placeTutorialCard(rect);
+
+  const rings = tutorialRingNodes(rects.length);
+  rects.forEach((found, index) => {
+    const ring = rings[index];
+    ring.style.top = `${found.top}px`;
+    ring.style.left = `${found.left}px`;
+    ring.style.width = `${found.width}px`;
+    ring.style.height = `${found.height}px`;
+  });
+
+  // No anchor on screen means no sheet either. The card centres itself and the page is left
+  // legible, which is the right answer for a step whose subject is not currently drawn.
+  dom.tutorialDim.hidden = rects.length === 0;
+  dom.tutorialDim.classList.toggle("is-advisory", !card.gated);
+  if (rects.length) dom.tutorialDim.style.clipPath = tutorialDimClip(rects);
+
+  placeTutorialCard(tutorialRectUnion(rects));
 }
 
 /* ------------------------------------------------------------------ *
@@ -3908,7 +4070,10 @@ for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "click",
  */
 function blockTutorialScroll(event) {
   if (!tutorialGateNodes) return;
-  if (dom.tutorialCard.contains(event.target)) return;
+  // The card used to be exempt, on the theory that it might have something of its own to
+  // scroll. It never does - it is a fixed four-line grid - so the exemption only meant that
+  // pointing at the card and turning the wheel scrolled the page behind it, which is the one
+  // place the pointer is most likely to be resting. See tutorialScrollLock.
   if (event.cancelable) event.preventDefault();
 }
 
@@ -3943,7 +4108,13 @@ document.addEventListener("keydown", (event) => {
  * Passive, and on the capture phase for scroll: the rail and the page scroll separately, and
  * a listener on `window` alone would miss the inner one. */
 window.addEventListener("resize", () => updateUI(state));
-window.addEventListener("scroll", () => updateUI(state), { passive: true, capture: true });
+window.addEventListener("scroll", () => {
+  // Before the redraw, so a scroll a gated step is not allowing is undone in the same frame it
+  // happened and the spotlight is measured against where the page ends up rather than against
+  // where the drag briefly took it.
+  holdTutorialScroll();
+  updateUI(state);
+}, { passive: true, capture: true });
 
 /* ------------------------------------------------------------------ *
  * The clock                                                            *

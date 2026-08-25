@@ -202,6 +202,12 @@ function createInitialState() {
 function createFreshGameState() {
   const state = createInitialState();
   state.abilities = createAbilityState(state);
+  // The one place a game is armed for the tutorial other than the Replay button, and the
+  // reason it sits here rather than in createTutorialState: this function *is* the definition
+  // of "the player started a new game" - first-ever load, a wiped save, a migration that could
+  // not be carried - and every other route into a state is a save with a history behind it.
+  // See docs/spec/11-tutorial.md#when-the-tutorial-is-allowed-to-run.
+  state.tutorial.armed = true;
   startRound(state);
   // Deliberately no offer rolled here. ensurePowerCardOffer touches the RNG, and a draw taken
   // at setup would shift every roll the island makes after it - so a given seed would land on
@@ -472,15 +478,11 @@ function normalizeState(raw) {
     ? Math.max(0, Math.floor(Number(merged.meta.cycleFearSpent) || 0))
     : rebuiltCycleSpend;
 
-  /* The tutorial, normalized after `meta.bestWaveReached` above and reading it: whether a save
-   * with no tutorial key gets taught turns on whether it has ever finished a round. `input`
-   * rather than `merged` for the same reason the ledger rebuild uses it - the merge has already
-   * filled the key in from the fresh defaults, so only the raw save can say it was absent. */
-  merged.tutorial = normalizeTutorial(
-    merged.tutorial,
-    Boolean(input) && typeof input === "object" && "tutorial" in input,
-    merged
-  );
+  /* The tutorial. It reads nothing else about the save any more: whether it may speak is one
+   * flag the save either carries or does not, written when the game began. A save off disk that
+   * predates the flag - which is every save that predates the tutorial - loads silent, which is
+   * the wanted answer. See docs/spec/11-tutorial.md#when-the-tutorial-is-allowed-to-run. */
+  merged.tutorial = normalizeTutorial(merged.tutorial);
 
   // Rebuilt from the Presence registry, never merged over it - the same rule upgrades.purchased
   // and ui.autoCast follow, so a save cannot smuggle in a row the catalogue no longer has.

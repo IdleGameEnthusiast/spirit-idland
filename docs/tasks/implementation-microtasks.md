@@ -1312,6 +1312,17 @@ is not a line down here.
 ### UI
 
 - give the player better feedback: invader/Dahan deaths, end of round, Fear/Energy generated
+- **a scripted opening board for the tutorial**: pin the Discover/Build terrains - and so the
+  lands the first waves land in - for an armed save's first round, instead of drawing them.
+  Every card of the fight would then point at a board written to carry it, and the six steps
+  that currently `waits` for a board the draw may not produce could stop waiting - `push`, whose
+  subject is a unit the water can carry, most of all. The cost is
+  the thing the tutorial is currently built on ([11-tutorial.md](../spec/11-tutorial.md#intent)):
+  it teaches the real first round on no code path the game does not already take, and a pinned
+  draw is the first fabricated one. The narrow version that keeps that promise is to seed the
+  RNG rather than to script the outcome - `drawInvaderTerrains` is the only draw involved, and
+  a fixed seed for round one of an armed save makes the tutorial reproducible without inventing
+  a second board model
 
 ### Balance questions
 

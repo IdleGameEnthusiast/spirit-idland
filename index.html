@@ -233,7 +233,9 @@
            queued behind the track. -->
       <section id="trackPanel" class="panel track">
         <h2 id="invaderTrackTitle">Invasorenleiste</h2>
-        <div class="track-strip">
+        <!-- The two slots carry their own id: the tutorial rings this strip alone, so the
+             escalation ladder below is not part of what the card about the track points at. -->
+        <div id="trackStrip" class="track-strip">
           <span class="track-slot-build"><strong id="buildLabel">Bauen:</strong> <span id="buildTerrain">-</span></span>
           <span class="track-slot-discover"><strong id="discoverLabel">Entdecken:</strong> <span id="discoverTerrain">-</span></span>
         </div>
@@ -390,8 +392,12 @@
       <button id="wipeSaveBtn" class="small-btn danger-btn">Spielstand loeschen</button>
       <!-- Replay sits with the save controls rather than on the board: it is about the save's
            own record of what has been taught, not a move inside the round. It clears what has
-           been seen and un-skips, and starts no round - the steps wait for their own moment. -->
-      <button id="tutorialReplayBtn" class="small-btn">Einfuehrung wiederholen</button>
+           been seen and un-skips, and starts no round - the steps wait for their own moment.
+
+           Hidden until the playtest code is redeemed, like the rest of the playtest tools: it
+           gives up the round in progress and re-seeds the board, which is a price worth paying
+           on a save that is minutes old and not one on a save that is not. -->
+      <button id="tutorialReplayBtn" class="small-btn playtest-tool" hidden>Einfuehrung wiederholen</button>
       <!-- The picker itself is never shown: the button above opens it, so it can be styled and
            translated like every other control instead of wearing the browser's own file input. -->
       <input id="importSaveInput" type="file" accept=".spiritsave,text/plain" hidden>
@@ -437,7 +443,12 @@
     any of the ids below.
   -->
   <div id="tutorialLayer" class="tutorial-layer" hidden>
-    <div id="tutorialSpotlight" class="tutorial-spotlight" aria-hidden="true"></div>
+    <!-- The dim and the rings are two elements rather than one, because a step may point at
+         more than one thing at a time and a hole cut with a spread shadow can only ever be
+         one hole. The sheet carries every cutout as a clip path; the rings are drawn over the
+         top of it, one per anchor, and ui.js builds as many as the step asks for. -->
+    <div id="tutorialDim" class="tutorial-dim" aria-hidden="true"></div>
+    <div id="tutorialSpotlight" class="tutorial-rings" aria-hidden="true"></div>
     <div id="tutorialCard" class="tutorial-card" role="dialog" aria-labelledby="tutorialTitle" aria-describedby="tutorialBody">
       <p id="tutorialStepCount" class="tutorial-count"></p>
       <h3 id="tutorialTitle"></h3>
