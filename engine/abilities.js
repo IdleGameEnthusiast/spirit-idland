@@ -1102,10 +1102,17 @@ function startCooldown(state, abilityId) {
  * **The Innate's tiers are not a rung.** They used to be one, between the unlocks and Focus,
  * and the split control on the Energy purse replaced it: "Energy to Focus, or to Innate Tier
  * n" answers the same question with the price of the next tier in view, and two controls for
- * one decision is exactly what this dial exists not to be. So the unlocks rung buys unlocks
- * and nothing else, and the tiers are bought at the top rung, where the split says how far
- * (see autoBuyTierWanted). A save carrying the retired "tiers" is not a mode any more and
- * falls back through autoBuyMode like any other unknown string.
+ * one decision is exactly what this dial exists not to be. So the tiers ride the unlocks rung
+ * with the rest of the ability bar, and the split says how far only where there is something
+ * to divide against (see autoBuyTierWanted). A save carrying the retired "tiers" is not a mode
+ * any more and falls back through autoBuyMode like any other unknown string.
+ *
+ * They ride the *unlocks* rung rather than the top one, and that is the whole of what the
+ * Presence gate below costs a player who has not paid it. `presence_river_deepens` opens
+ * Focus - an unbounded sink, and the thing the split exists to divide - not the ability bar's
+ * own finite prices. A round that buys the kit and then stops one tier short of the Innate it
+ * already owns is not a locked feature, it is a bot that quits half way; the row is meant to
+ * sell Focus, not to hold the Innate hostage.
  *
  * The top rung is gated by Presence rather than by preference - see autoBuyModeRank, which
  * clamps it. A save may hold "focus" without owning the row, and should: buying
@@ -1196,14 +1203,18 @@ function setAutoBuyTierCap(state, tier) {
  *
  * 05-progression.md#where-the-energy-goes.
  *
- * The cap is the whole answer, and it is only ever asked at the top rung: the tiers are bought
- * there and nowhere else, so a caller below it has no tier question to put. That is what makes
- * the cap a split rather than a limit - it divides the Energy between two claims, tiers and
- * Focus, and both are live wherever this is read (see 06-ui-contract.md#the-innate-s-energy-split).
+ * The cap is a **split, not a limit**: it divides the Energy between two claims, tiers and
+ * Focus. Below the top rung there is only one claim - Focus is not being bought, and the
+ * control that sets the cap is not drawn (see 06-ui-contract.md#the-innate-s-energy-split) -
+ * so there is nothing to divide and the tiers take the lot. Reading the rank here rather than
+ * the row that opens it is what keeps this one rule: a player who owns
+ * `presence_river_deepens` and dials down to the unlocks rung gets the same answer as one who
+ * has never seen the split, because both have put the same amount of Focus on the table.
  */
 function autoBuyTierWanted(state, abilityId) {
   if (!abilityIsTiered(abilityId)) return false;
   if (!Number.isFinite(abilityUpgradeCost(state, abilityId))) return false;
+  if (autoBuyModeRank(state) < AUTO_BUY_MODE_RANK.focus) return true;
   // The cap counts the way the card does, so tier index 1 is "Tier 2" and a cap of 2 stops here
   // rather than one rung short of itself.
   return abilityTier(state, abilityId) + 1 < autoBuyTierCap(state);
@@ -1280,13 +1291,9 @@ function autoBuyReserve(state) {
   // order: while one is outstanding it is the next purchase, so it is the one being saved for.
   if (Number.isFinite(cheapest)) return cheapest;
 
-  // Tiers are bought at the top rung only, so below it there is nothing left to bank for -
-  // and no Focus to bank it away from either.
-  if (rank < AUTO_BUY_MODE_RANK.focus) return 0;
-
-  // Through autoBuyTierWanted rather than the cap directly, so a tier the payback test is
-  // currently declining is not banked for either - which is the whole of what "auto" does to
-  // this page. Refusing to save for it is what hands the Energy to Focus.
+  // Through autoBuyTierWanted rather than the cap directly, so a tier the split is currently
+  // declining is not banked for either - which is the whole of what "auto" does to this page.
+  // Refusing to save for it is what hands the Energy to Focus.
   for (const abilityId of unlockedAbilityIds(state)) {
     if (!autoBuyTierWanted(state, abilityId)) continue;
     const cost = abilityUpgradeCost(state, abilityId);
@@ -1294,7 +1301,9 @@ function autoBuyReserve(state) {
   }
 
   // Nothing left to save for: the kit is bought and the cap is reached, so Focus is the only
-  // claim on the Energy and it may have all of it.
+  // claim on the Energy and it may have all of it. Below the top rung the figure is moot -
+  // there is no Focus loop for it to hold anything back from - but it is still the honest
+  // answer to "what is the round saving for", and nothing else reads it.
   return Number.isFinite(cheapest) ? cheapest : 0;
 }
 
@@ -1335,9 +1344,9 @@ function pickAutoBuyFocusTarget(state) {
 /* ---------- Auto-buy: the round's Energy spends itself ----------
  *
  * The one automation that spends a currency rather than a cooldown. Every other one buys back
- * a cast; this buys back the purchases the ability bar asks for - unlocking a locked ability,
- * and (once `presence_river_deepens` is owned) raising the Innate's tier as far as the split
- * asks for and pouring what is left into Focus.
+ * a cast; this buys back the purchases the ability bar asks for - unlocking a locked ability
+ * and raising the Innate's tier, and (once `presence_river_deepens` is owned) carrying the
+ * tiers only as far as the split asks for and pouring what is left into Focus.
  *
  * Unlocks first and tiers after, which is not kit order and not price order across the whole
  * bar. Two reasons, and they point the same way: an unlock is the cheaper claim on the Energy
@@ -1373,15 +1382,13 @@ function resolveAutoBuyAbilities(state) {
   // One rung per ability per tick. A tier is dear enough that no round buys two in the same
   // beat, and stepping rather than climbing keeps this from emptying a purse the unlocks above
   // may want on the very next tick.
-  if (rank >= AUTO_BUY_MODE_RANK.focus) {
-    for (const abilityId of unlockedAbilityIds(state)) {
-      // The same question autoBuyReserve asked when it decided what to bank for, so the purse
-      // this loop is spending was saved for exactly the tier it is about to buy.
-      if (!autoBuyTierWanted(state, abilityId)) continue;
-      const cost = abilityUpgradeCost(state, abilityId);
-      if (!Number.isFinite(cost) || state.resources.energy < cost) continue;
-      upgradeAbility(state, abilityId);
-    }
+  for (const abilityId of unlockedAbilityIds(state)) {
+    // The same question autoBuyReserve asked when it decided what to bank for, so the purse
+    // this loop is spending was saved for exactly the tier it is about to buy.
+    if (!autoBuyTierWanted(state, abilityId)) continue;
+    const cost = abilityUpgradeCost(state, abilityId);
+    if (!Number.isFinite(cost) || state.resources.energy < cost) continue;
+    upgradeAbility(state, abilityId);
   }
 
   if (rank >= AUTO_BUY_MODE_RANK.focus) resolveAutoBuyFocus(state);
@@ -2028,6 +2035,11 @@ function washAwayBreakBuildLands(state, record) {
 // a defeat does, and it is the only thing this ability does that the invaders cannot undo by
 // walking back, so it outranks every reason to merely move them. The most units wins; ties go
 // to the lowest land id, like every other choice on this board.
+//
+// With seaCount at 2 that tie is the common case rather than the exception: any two coasts
+// each holding 2 pushable units remove the same 2, so the id decides. "The most units wins"
+// only discriminates below the budget - a coast holding eight does not outrank one holding
+// two, and it should not, because the cast takes the same 2 off either.
 function washAwaySeaLands(state, record) {
   return LAND_IDS.filter((land) => {
     if (!landIsCoastal(land)) return false;

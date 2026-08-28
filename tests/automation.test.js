@@ -10,7 +10,7 @@
 (function () {
   const {
     engine, test, assert, assertEqual, assertClose, assertDeepEqual, newGame, advance,
-    clearBoard, setLand, unlockAllAbilities, grantUpgrade, grantPresence
+    clearBoard, setLand, unlockAllAbilities, grantUpgrade
   } = typeof require === "function" ? require("./harness.js") : window.SpiritTests;
 
   function fullKit(options) {
@@ -204,6 +204,40 @@
     assertEqual(engine.pickWashAwayAutoTarget(state), null, "an empty board asks for nothing");
     engine.resolveAutoWashAway(state);
     assertEqual(state.abilities.wash_away.cooldownRemaining, 0, "a tick that does nothing costs nothing");
+  });
+
+  test("auto-wash-away: past the sea's budget the coasts tie, and the tie is the lowest id", () => {
+    const { state } = fullKit();
+    grantUpgrade(state, "auto_wash_away");
+    clearBoard(state);
+    state.invader = { build: [], explore: [] };
+
+    // Land 3 holds four times what land 1 does, and it makes no difference: the sea carries 2
+    // off either, so "the most units wins" only ever discriminates below the budget. Above it
+    // every coast removes the same 2 and the pick falls through to the id.
+    setLand(state, "1", { towns: 2 }, 0);
+    setLand(state, "3", { explorers: 4, towns: 4 }, 0);
+
+    assertEqual(engine.pickWashAwayAutoTarget(state), "1", "a tie at 2 removed, decided by land id");
+
+    engine.resolveAutoWashAway(state);
+    assertEqual(engine.invaderCountInLand(state.invaders["1"]), 0, "and the cast landed there");
+  });
+
+  test("auto-wash-away prio 1: a build threat too deep to empty is not worth the cast", () => {
+    const { state } = fullKit();
+    grantUpgrade(state, "auto_wash_away");
+    clearBoard(state);
+
+    // Wetlands is lands 1 and 7. Land 7 is inland, so the push can move 3 of the 5 - and
+    // Build only needs one unit left standing, so a partial clear buys nothing. No other
+    // rung applies either: nothing coastal is occupied and no land holds Dahan.
+    state.invader = { build: ["wetlands"], explore: [] };
+    setLand(state, "7", { explorers: 5 }, 0);
+
+    assertEqual(engine.pickWashAwayAutoTarget(state), null, "the rung wants the land empty, not thinner");
+    engine.resolveAutoWashAway(state);
+    assertEqual(state.invaders["7"].explorers, 5, "so nothing was spent on it");
   });
 
   /* ---------------------------------------------------------------- *
@@ -612,12 +646,10 @@
   });
 
   test("auto-buy: raises the Innate once the kit is bought and the Energy is there", () => {
-    // The tiers are bought at the dial's top rung, which `presence_river_deepens` is the gate
-    // on (see AUTO_BUY_MODES). Focus is the other half of that rung and stays asleep here:
-    // it wants `presence_current_quickens` as well, and this state does not own it.
+    // No Presence row involved: the tiers ride the unlocks rung with the rest of the ability
+    // bar (see AUTO_BUY_MODES), and `presence_river_deepens` gates Focus rather than the bar.
     const { state } = fullKit();
     grantUpgrade(state, "auto_buy_abilities");
-    grantPresence(state, "presence_river_deepens");
     state.resources.energy = 40;
 
     engine.resolveAutoBuyAbilities(state);
@@ -629,7 +661,6 @@
   test("auto-buy: one rung per tick, never two", () => {
     const { state } = fullKit();
     grantUpgrade(state, "auto_buy_abilities");
-    grantPresence(state, "presence_river_deepens");
     state.resources.energy = 1000;
 
     engine.resolveAutoBuyAbilities(state);

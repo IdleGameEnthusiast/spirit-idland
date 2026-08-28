@@ -409,16 +409,17 @@ draws them be read top to bottom as a description of what will happen.
 | Rung | What it buys | Gate |
 | --- | --- | --- |
 | `off` | nothing at all | — |
-| `unlocks` | the locked kit, cheapest first — **and nothing of the Innate**, which the rung's own caption says | — |
-| `focus` | the above, then Innate tiers up to the cap, then Focus with everything left | `presence_river_deepens` |
+| `unlocks` | the locked kit, cheapest first, then the Innate's tiers to the top of its ladder | — |
+| `focus` | the above, with the tiers held to the cap, then Focus with everything left | `presence_river_deepens` |
 
 **The Innate's tiers are not a rung of their own.** They were one, between the unlocks and
 Focus, until the [Energy split](#where-the-energy-goes) moved that decision into the Energy
 purse: *Energy to: Focus | Innate Tier 2 | Innate Tier 3* answers the same question with the
 price of the next tier in view, and a rung as well would be one decision wearing two controls —
-which is the thing this dial exists not to be. So the tiers ride on the top rung with Focus,
-where the split divides the two, and `unlocks` buys the kit and stops. A save carrying the
-retired `tiers` is not a mode any more and falls back to the default, which is that top rung.
+which is the thing this dial exists not to be. So the tiers ride the `unlocks` rung with the
+rest of the ability bar, and the split says how far only where there is something to divide
+against. A save carrying the retired `tiers` is not a mode any more and falls back to the
+default, which is the top rung.
 
 It is one dial rather than a master switch plus a scope switch plus a preset picker, because
 those would be three controls describing one decision — and three controls can disagree with
@@ -433,10 +434,14 @@ automations are waiting on — each of them idles all round on an ability that w
 never finish. Unlocks run out and tiers run out, so putting either behind an unbounded sink
 would starve it for the whole round.
 
-One consequence of the tiers riding the top rung: until `presence_river_deepens` is bought, a
-round with auto-buy owned buys the kit and nothing else, and the Innate is climbed by hand. That
-is the honest reading of the sheet — the rung says *Unlocks (except Innate)* — and the row that
-opens the top rung costs 5 Presence.
+**The tiers ride the `unlocks` rung rather than the top one**, and that is the whole of what the
+Presence gate costs a player who has not paid it. `presence_river_deepens` sells Focus — an
+unbounded sink, and the thing the split exists to divide — not the ability bar's own finite
+prices. A round that bought the kit and then stopped one rung short of an Innate already in
+hand would be a bot that quits half way, not a feature held back; the rung's caption reads
+*and Innate tiers* so the sheet says where they are bought. Until the row is owned, then, a
+round with auto-buy owned buys the whole ability bar and no Focus, and the Innate climbs to the
+top of its ladder unasked.
 
 **Tiers step; Focus drains — down to the reserve.** The tier loop buys at most one rung per
 ability per tick, so a dear purchase never empties a purse a cheaper claim wants next tick. The
@@ -477,10 +482,15 @@ the default, so a save that has never touched it behaves exactly as auto-buy alw
 means "never upgrade it", which is the same statement as "put the Energy into Focus instead".
 
 **It is a split, not a ceiling**, and the two readings only differ where there is something for
-the Energy to go to instead. Both claims live on the dial's **top rung** — the tiers are bought
-there and nowhere else, and so is Focus — so that is the only rung at which the setting is ever
-read, and the only one at which its control is drawn. One rung down neither claim is being paid,
-so there is nothing to divide.
+the Energy to go to instead. Only the dial's **top rung** has both claims: the tiers are bought
+one rung down as well, but Focus is not, so that is the only rung at which the setting is read
+and the only one at which its control is drawn. One rung down the tiers are the sole claim on
+the Energy and take it to the top of the ladder whatever the cap says — which is the same answer
+the hidden control would have given, since there is nothing there to divide against.
+
+The rung rather than the Presence row is what this reads, so a player who owns
+`presence_river_deepens` and dials down to `unlocks` gets exactly what a player who has never
+seen the split gets. Both have put the same amount of Focus on the table: none.
 
 **The player sets it in the Energy purse**, not in the auto-buy sheet — a segmented row reading
 *Energy to: Focus | Innate Tier 2 | Innate Tier 3*, in the middle of the purse between the label

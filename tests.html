@@ -90,6 +90,12 @@
   <script src="tests/fixtures/save-5.0.0-pre-autocast.js"></script>
   <script src="tests/compat.test.js"></script>
   <script src="tests/landstate.test.js"></script>
+  <!-- The view itself, and the one suite that opens it. Browser-only - node has no DOM, so
+       tests/ui.test.js registers nothing there. uistage.js has to load immediately before
+       ui.js, and must never be loaded by index.html. -->
+  <script src="tests/uistage.js"></script>
+  <script src="ui.js"></script>
+  <script src="tests/ui.test.js"></script>
   <script src="tests/browser.js"></script>
 </body>
 </html>

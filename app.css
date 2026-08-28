@@ -837,6 +837,11 @@ button.reset {
   align-items: center;
   gap: 0.35rem;
   margin: 0;
+  /* The sheet's `button` is a full-width panel row, and this one is a handle at the head of a
+     strip. Left at 100% it eats the whole bar and squeezes the master switch beside it until
+     its label breaks over two lines. Content width, and the switch's own auto margin is what
+     holds it at the far end. */
+  width: auto;
   padding: 0.2rem 0.15rem;
   border: 0;
   background: transparent;
@@ -870,6 +875,10 @@ button.reset {
   position: relative;
   margin-left: auto;
   padding: 0.15rem 0.1rem;
+  /* One line, whatever the rail is doing: the count is part of the label, and "AUTO" over
+     "(3)" reads as two controls stacked rather than one switch with a tally on it. */
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .auto-fold-all:hover { color: var(--ink-0); }

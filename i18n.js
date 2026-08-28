@@ -93,7 +93,8 @@ const I18N = {
     /* Die Auto-Kauf-Lade. Der Knopf sitzt in der Energie-Börse, die Lade klappt darunter auf.
        Die drei Sprossen sind kumulativ - jede schließt die darüber ein - deshalb trägt die
        unterste ein "+" im Namen und die oberen nicht. Die Innate-Stufen sind keine Sprosse
-       mehr: darüber entscheidet "Energie in" in der Energie-Börse. */
+       mehr: sie fahren auf der mittleren mit, und wie weit sagt "Energie in" in der
+       Energie-Börse - aber erst dann, wenn auch Fokus mitbietet. */
     autoBuyBtn: "Anpassen",
     autoBuyBtnHint: "Einstellen, wofür die Runde ihre Energie von selbst ausgibt.",
     autoBuyTitle: "Auto-Kauf",
@@ -102,9 +103,9 @@ const I18N = {
     autoBuyModeOff: "Nichts",
     autoBuyModeOffWhy: "alles von Hand",
     autoBuyModeUnlocks: "Freischaltungen",
-    // Sagt, was diese Sprosse nicht kauft, statt die Preisleiter aufzuzählen: die Innate-Stufen
-    // sind der eine Kauf, den sie auslässt, und "Energie in" nebenan ist der Grund.
-    autoBuyModeUnlocksWhy: "(außer Innate)",
+    // Nennt das, was sonst niemand nennt: die Innate-Stufen hängen an dieser Sprosse, nicht an
+    // der Präsenz-Zeile darunter. Die Zeile verkauft Fokus, nicht die Fähigkeitsleiste.
+    autoBuyModeUnlocksWhy: "und Innate-Stufen",
     autoBuyModeFocus: "+ Fokus",
     autoBuyModeFocusWhy: "der ganze Rest",
     // Steht statt "der ganze Rest", solange die Präsenz-Zeile fehlt. Nennt sie beim Namen,
@@ -813,7 +814,7 @@ const I18N = {
     autoBuyModeOff: "Nothing",
     autoBuyModeOffWhy: "all by hand",
     autoBuyModeUnlocks: "Unlocks",
-    autoBuyModeUnlocksWhy: "(except Innate)",
+    autoBuyModeUnlocksWhy: "and Innate tiers",
     autoBuyModeFocus: "+ Focus",
     autoBuyModeFocusWhy: "everything left",
     autoBuyModeFocusLocked: "wants \"The River Runs Deeper\"",

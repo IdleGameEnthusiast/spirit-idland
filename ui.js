@@ -1195,9 +1195,12 @@ function setAutoBuyOpen(state, open) {
  * settings.                                                            *
  *                                                                      *
  * Drawn only at the top rung of the dial, and that is the whole of the  *
- * visibility rule. One rung down the bot buys neither tiers nor Focus,  *
- * so the control would be offering a choice between two things that are *
- * not happening - see autoBuyTierWanted, which is only asked there.     *
+ * visibility rule. It is a split rather than a cap, and a split needs    *
+ * two claims: one rung down the bot buys the tiers but no Focus, so the  *
+ * row would be offering the Energy to something that is not being        *
+ * bought. autoBuyTierWanted reads the same rung and answers "climb" for  *
+ * every tier below it, which is what keeps the hidden row from meaning   *
+ * anything.                                                             *
  *                                                                      *
  * The options are the tiers still *above* the one the Innate stands on, *
  * so the row shrinks as it climbs and is gone once the last tier is     *

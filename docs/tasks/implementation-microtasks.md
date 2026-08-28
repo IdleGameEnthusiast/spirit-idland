@@ -303,18 +303,15 @@ something the player can act against, not just weather. No further change.
 The two brakes in `landPressure` (`BLIGHT_FLOOR_FRACTION = 0.25`, `DAHAN_CONCENTRATION_CAP =
 2`) hold up under play. No further change.
 
-### 3. Balance: the first Blight arrives on a wide spread
+### 3. Balance: the first Blight arrives on a wide spread — *dropped 2026-08-26*
 
-33 beats in one traced round, 74 in another, depending on whether the early Discover draws on
-`3` and `8` — the two lands `roundStartDahan` leaves empty. The rates are not the variance;
-the terrain draw is. Two players' first rounds can therefore read very differently, which is
-the worst place for that to happen.
-
-Partly addressed since: the opening Discover puts invaders ashore at second zero rather than
-at wave 1, which removes the free first interval and the spread that came with it, and the
-Blight floor means even a defended landing site contributes. Whether the remaining spread is
-acceptable needs a fresh trace — the measured numbers in
-[04-economy-formulas.md](../spec/04-economy-formulas.md#measured-behaviour) predate all of it.
+The spread is real and the trace was right about it, but it is not a problem to solve. The
+opening of a round is the stretch the player is most actively playing, and a wide landing is
+exactly what active play answers — an unlucky terrain draw makes the first Blight arrive
+sooner, not unavoidably. Left as variance on purpose. Nothing else in the doc depends on the
+measurement, so the stale figures in
+[04-economy-formulas.md](../spec/04-economy-formulas.md#measured-behaviour) can stay as a
+record of where the rates sat when they were taken.
 
 ### 4. Balance: the shop's first purchase — *dropped 2026-08-25*
 
@@ -324,32 +321,21 @@ not 4, and it is no longer the cheapest row on the shelf (`dahan_remember` opens
 `blight_resilience` at 3), so the inert opening it worried about closed on its own. What was
 worth keeping is covered by item 9 and by the general balancing pass in the Idea Inbox.
 
-### 5. A fifth ability, delivered through the Presence shop — *redirected 2026-08-16*
+### 5. A fifth ability, delivered through the Presence shop — *done 2026-08-26*
 
-No longer just "one more `unlock_` row." The Presence shop is to grow two separate purchase
-kinds:
+The answer turned out to be the power cards, and they shipped: see item 14 and
+[10-power-cards.md](../spec/10-power-cards.md). Seven of them, bought once with Presence and
+kept forever, drawn into the round's hand on a wave schedule and sitting in the ability bar
+beside the kit. What a round earns is the right to *hold* one — which is the piece the original
+sketch had backwards, where a card was to be bought with Presence and then re-earned every
+round.
 
-- **Permanent unlocks** — same shape as the existing `unlock_<ability_id>` pattern, just
-  bought with Presence instead of (or alongside) Fear.
-- **Round-scoped ability cards** — bought with Presence, but what they buy is a card that can
-  be *drawn* during a round and only lasts until the round ends, closer to how a hand of Power
-  Cards works in the physical game. This is a new subsystem: a card pool, a draw trigger, a
-  hand that resets every round, and however that hand interacts with the existing ability bar.
-
-Permanent unlocks are the smaller lift — they reuse the shop and ability-bar plumbing that
-already exists. The round-scoped card hand is the bigger, riskier piece: it needs its own
-design pass (when does a draw happen, does it sit in the ability bar or somewhere new, what
-happens to an undrawn/unplayed card at round end) before it's an implementation task rather
-than an idea.
-
-**The card half of this is answered — see item 14 and
-[10-power-cards.md](../spec/10-power-cards.md).** All three questions have answers now: a draw
-happens on a wave schedule (first at 25, then every 20), the card sits in the existing ability
-bar rather than anywhere new, and a card in hand simply dies with the round like the Energy
-that would have bought an unlock. One assumption in the paragraph above did **not** survive the
-design pass — a card is not bought with Presence *and then* re-earned each round, it is bought
-once and kept forever; what a round earns is the right to *hold* it. The permanent-unlock half of
-this item is still unbuilt and still the smaller lift.
+The permanent-unlock half is **not** a task. Nothing about it is unbuilt code: `unlock_<ability_id>`
+is read by `unlockedAbilityIds` in `engine/abilities.js`, survives migration in `engine/save.js`,
+and is written down in [07-content-registry.md](../spec/07-content-registry.md). A sixth ability
+is three catalogue entries — the ability with its Focus ladder, its strings, and a Presence row
+granting the Fear row that unlocks it — and it is content, not structure. It goes in when there
+is a sixth ability worth having, and item 28 is the more interesting question about the kit.
 
 ### 6. Invaders that scale with the player — *the next real feature*
 
@@ -368,27 +354,57 @@ the lower price.
 Real-time and mouse-only is a bad combination. Digits 1-5 mapped to the bar, Escape to
 cancel an armed ability. Small, and it changes how the round feels to play.
 
-### 8. Make the click wiring a standing test
+### 8. Make the click wiring a standing test — *built 2026-08-26*
 
-The arm / dim / illegal-click / legal-click / cancel path was verified end to end in a
-headless browser, but as a throwaway probe. It should be a test file that builds the DOM it
-needs, so a refactor of `ui.js` cannot break targeting silently. The per-land bars want the
-same treatment: nothing currently asserts that they patch in place rather than rebuilding.
+`tests/ui.test.js`, thirteen checks over `tests/uistage.js`. The suite was engine-only until
+now, which was the split working as intended and also the hole: not one file touched the DOM,
+so every handler in `ui.js` could be broken without the harness noticing.
 
-### 9. Price the Energy economy
+**How the view is opened.** The real page cannot be driven from `tests.html` — a `file://`
+document gets an opaque origin, so an iframe's `contentDocument` reads null and `fetch`/XHR are
+refused. Copying `index.html`'s markup in was the other option and is the one this project
+already learned not to take: the layout fixture carried a duplicate once, it went stale the
+first time the layout moved, and that is why `vis.js` paints over the real page. So `ui.js` is
+loaded over a *stage* instead: every element it asks the document for is created on demand,
+with the real one always winning when one exists. That tests the wiring and not the layout,
+which is the right division — the layout is what a person is good at checking.
 
-**Answered, not tuned.** Energy has a writer (1 per point of defeated invader power) and five
-readers: the unlock ladder at 5 / 10 / 20 and the Innate's tiers at 40 / 150 (cut from 50 / 250
-- tier 3 was effectively unreachable against a round's income). It is also round-local now, so
-every one of those prices has to be payable inside a single round.
+**Two things the stage has to do besides build elements.** `localStorage` is swapped for an
+in-memory stand-in, because `ui.js` calls `loadState()` and `saveState()` bare and would
+otherwise read and overwrite the player's actual game every time the suite ran. And the view's
+own 100ms interval is held off while `ui.js` loads, or it would be a second writer on the state
+a check is arranging.
 
-None of it has been checked against a played round. The ladder is shaped against an estimate —
-20 to 40 Energy over 60 to 120 beats — not a measurement, so "the three unlocks are about one
-early round's income" is an assertion rather than a finding. Measure a round's actual income
-first; item 6 will move the number before any of it can be called tuned.
+**What is asserted:** arm, the dim (`land-legal-target` and the 0.4 opacity on everything
+else), an illegal click refused while staying armed, a legal click casting, the cancel, the
+dim lifting with it, `Enter` on a focused land, and the selection path a cancel gives back.
+Plus the per-land bars, which was the second half of this item: a frame that changes nothing
+keeps every node, the blight bar follows its value without being replaced, and — the check that
+keeps the other two honest — a board that really changed does still rebuild.
 
-Related and unmeasured: the kill-first damage rule made the Dahan strike meaningfully stronger
-across every land at once, which moves income and round length together.
+**Each one was verified by breaking the thing it names.** Unwiring the board's click handler
+fails two checks, dropping the legality paint fails one, putting `blightProgress` into
+`mapSignature` fails the patch-in-place check, and letting a targeting click fall through to
+selection fails two. The one guard that survives its own removal is `ui.js`'s legality test
+before `resolveAbilityTarget`: the engine refuses an illegal target as well, so removing the
+view's copy changes nothing a test can see. That is belt and braces, not a bug, and it is
+written down here so the next person does not go looking for the missing check.
+
+**What is still by hand:** the pacing controls, export/import, the auto-cast switch, the card's
+cast surface, and the tutorial spotlight — all listed in
+[08-acceptance-tests.md](../spec/08-acceptance-tests.md#current-validation-status). The stage
+could carry every one of them; nothing about them is harder than targeting was.
+
+### 9. Price the Energy economy — *dropped 2026-08-26, folded into playtesting*
+
+Not a pass to schedule: Energy prices move whenever a played round says they should, which is
+continuously. Keeping it as a numbered item implied a one-off measurement that was never going
+to happen separately from play.
+
+The figures it recorded stay accurate as a snapshot, and item 6 still refers to them: the
+unlock ladder at 5 / 10 / 20 and the Innate's tiers at 40 / 150 (cut from 50 / 250, tier 3
+being effectively unreachable against a round's income). Item 6 will move them again when it
+lands, and that is a playtest like any other.
 
 ### 10. Accessibility pass
 
@@ -1081,6 +1097,15 @@ buying `auto_buy_abilities` and buying `presence_river_deepens` (5 Presence) the
 and stops, and the Innate is climbed by hand. The alternative was a rung that buys tiers with no
 split to govern it — which is the control-in-two-places the change exists to remove.
 
+> **Reversed 2026-08-28.** That consequence played worse than it read. What the Presence row
+> sells is Focus — an unbounded sink, and the thing the split exists to divide — not the ability
+> bar's own finite prices, and a bot that bought the kit and then stopped one rung short of an
+> Innate already in hand read as quitting half way rather than as a feature withheld. The tiers
+> now ride the `unlocks` rung with the rest of the bar, and the cap is asked only at the top
+> rung, where Focus is the other claim: below it there is nothing to divide, no control drawn to
+> divide it with, and the tiers take the lot. The rung's caption says so — *and Innate tiers*.
+> See [05-progression.md](../spec/05-progression.md#auto-buy).
+
 **The split moved to the Energy purse**, in the middle, between the label and the total: it
 divides that number, and the purse is the one line on the page that is about nothing else. It
 renders and patches on its own signature now (`energySplitSignature`) rather than riding the
@@ -1350,6 +1375,116 @@ cards wearing an upgrade's clothes.
 
 ---
 
+### 27. Dahan deeds: the Dahan act on a clock of their own
+
+The Dahan do things besides strike, on their own clock, chosen by a fixed priority over the
+board rather than at random — events without the dice. The skeleton is already there twice
+over: `dahanAttackRemaining` is a Dahan clock, and `abilities.js` is nothing but deterministic
+prio-ordered land pickers.
+
+First deed, straight from a Spirit Island event: *Tend the Land* — remove 1 Blight from a land
+holding at least 2 Dahan. `removeBlight` exists, and the "preventive, never a rescue"
+invariant holds as long as it resolves on a tick.
+
+Two things settled before any code:
+
+- **All met deeds fire on a tick.** Otherwise each new deed dilutes the ones already bought —
+  the strictly-dominated rung the Presence discount ladder died of (item 13).
+- **Deeds should mostly not be "more Dahan" or "more kills."** Those feed the loop that is
+  already strongest, and duplicate the strike respectively. Tend the Land is the shape to
+  copy: it converts a Dahan stack into Blight relief, a different axis, self-limiting via
+  `BLIGHT_FLOOR_FRACTION`.
+
+### 28. A late-round ceiling for the kit
+
+Every ability is bought once with round-local Energy and then stops growing, so a deep round
+runs the same Innate and the same Wash Away it opened with. A permanent row — bought with
+Presence and/or Fear — that raises what a cast *does*, not how often it fires (Focus already
+sells that), is the player-side counterpart to item 6: it gives a long round somewhere for the
+late Energy to go besides more of the same.
+
+Open: which axis it raises (damage, targets, range), and whether it is one row across the kit
+or a row per ability. A row per ability risks the same dilution item 27 names.
+
+### 29. Tokens for casting, spendable on the kit
+
+Give the player tokens for casting abilities, spendable to upgrade them — or route the same
+idea through the Presence shop instead. A second currency written by *play* rather than by
+kills, which is the thing Energy and Fear both already measure.
+
+The question to answer before building: what this pays for that Focus (cooldowns) and item 28
+(cast strength) do not, and whether a per-cast faucet just rewards spamming the cheapest
+ability. If the answer is "route it through the Presence shop", it collapses into item 28.
+
+### 30. Feedback for deaths, round end, and income
+
+The player gets too little: invader and Dahan deaths pass without a mark, the end of a round
+is a state change more than a moment, and Fear and Energy income arrive as numbers that were
+already different the next frame. All three are `ui.js` work over state the engine already
+writes — the transient fx markers in `engine/state.js` are the pattern to extend, not a new
+model.
+
+### 31. A scripted or seeded opening board for the tutorial
+
+Pin the Discover/Build terrains — and so the lands the first waves land in — for an armed
+save's first round, instead of drawing them. Every card of the fight would then point at a
+board written to carry it, and the six steps that currently `waits` for a board the draw may
+not produce could stop waiting; `push`, whose subject is a unit the water can carry, most of
+all.
+
+The cost is the thing the tutorial is currently built on
+([11-tutorial.md](../spec/11-tutorial.md#intent)): it teaches the real first round on no code
+path the game does not already take, and a pinned draw is the first fabricated one.
+
+**The narrow version keeps that promise: seed the RNG rather than script the outcome.**
+`drawInvaderTerrains` is the only draw involved, and a fixed seed for round one of an armed
+save makes the tutorial reproducible without inventing a second board model. Build that one
+unless it turns out a seed cannot reach a board the six steps need.
+
+### 32. The Focus pill's moving number — *dropped 2026-08-26, answered by play*
+
+The pill reads `25 Energy · Cooldown -2 Sec` at 1x and `-1 Sec` at 2x, and that is right: a rung
+is a *beat*, the countdown beside it is drawn through the speed dial, and the two numbers match
+at every dial position. Played and legible. The alternative this item held open — quoting beats
+on the pill — would break the match it was worried about protecting, so it stays shut.
+
+Nothing changes in the code. The rule the item existed to guard is still the rule: **never
+hardcode a figure for one dial position**, which would make the pill lie at every other speed.
+
+### 33. The seven card Focus ladders are tuned but unplayed
+
+See [04-economy-formulas.md](../spec/04-economy-formulas.md#the-seven-card-ladders). The
+figures to watch are the two past 6 000 — Accelerated Rot and Tsunami. Both are priced as
+round-*length* purchases against an Energy pool nothing has measured.
+
+**The lever, if a deep round banks far more than that, is the anchor band rather than the
+growth** — the growth factor is what makes the ladders read alike, and changing it per card
+costs that.
+
+### 34. The Innate's three Focus ladders are unmeasured — *dropped 2026-08-26, folded into playtesting*
+
+Settled the same way items 9 and 36 are: by playing. Tier 3's opening rung at 25 holds up — it
+is still the only rung in the game priced above an unlock, and tier 2's investment does pay it.
+If that stops being true the rung comes down rather than the carry-over changing, but that is a
+tuning move on a played round, not a task to schedule.
+
+### 35. The auto-buy Focus loop is unplayed
+
+Item 19, never played against. Two figures to watch:
+
+- Whether `presence_river_deepens` at 5 lands too close to `presence_current_quickens`. The
+  pair should not arrive on the same Reclaim, and this row is the one to move if they do.
+- Whether `value` order sends so much of every round into one ability's ladder that the
+  per-ability opt-out becomes mandatory rather than optional. If it does, the fix is in the
+  ordering, not in the switches — a control the player *has* to use is a default that is
+  wrong.
+
+### 36. A general balancing pass — *dropped 2026-08-26*
+
+Not a task: the numbers are tuned continuously by playing, which is where every figure in items
+33, 34 and 35 will actually be settled. Writing it down as a pass to schedule only made it look
+like something that had not been happening.
+
 ---
 
 ## Idea Inbox
@@ -1362,64 +1497,7 @@ An idea leaves this list in one of two ways: it earns a paragraph and moves up i
 and gets deleted. It should never exist in both places at once — if it is numbered above, it
 is not a line down here.
 
-### Mechanics
-
-- **Dahan deeds**: the Dahan do things besides strike, on a clock of their own, chosen by a
-  fixed priority over the board rather than at random - events without the dice. The skeleton is
-  already there twice over: `dahanAttackRemaining` is a Dahan clock, and `abilities.js` is
-  nothing but deterministic prio-ordered land pickers. First deed, straight from a Spirit Island
-  event: *Tend the Land* - remove 1 Blight from a land holding at least 2 Dahan (`removeBlight`
-  exists; the "preventive, never a rescue" invariant holds as long as it resolves on a tick).
-  Two things settled before any code: **all met deeds fire on a tick**, or each new deed dilutes
-  the ones already bought - the strictly-dominated rung the Presence discount ladder died of;
-  and deeds should mostly *not* be "more Dahan" or "more kills", which feed the loop that is
-  already strongest and duplicate the strike respectively. Tend the Land is the shape to copy:
-  it converts a Dahan stack into Blight relief, a different axis, self-limiting via
-  `BLIGHT_FLOOR_FRACTION`
-- check if Wash Away works correctly when a land holds more than 3 invaders
-- **a late-round ceiling for the kit**, bought with Presence and/or Fear: every ability is
-  bought once with round-local Energy and then stops growing, so a deep round runs the same
-  Innate and the same Wash Away it opened with. A permanent row that raises what a cast *does*
-  - not how often it fires, which Focus already sells - is the player-side counterpart to
-  item 6
-- give tokens for casting abilities, spendable to upgrade them (or route that through the
-  Presence shop instead)
-
-### UI
-
-- give the player better feedback: invader/Dahan deaths, end of round, Fear/Energy generated
-- **a scripted opening board for the tutorial**: pin the Discover/Build terrains - and so the
-  lands the first waves land in - for an armed save's first round, instead of drawing them.
-  Every card of the fight would then point at a board written to carry it, and the six steps
-  that currently `waits` for a board the draw may not produce could stop waiting - `push`, whose
-  subject is a unit the water can carry, most of all. The cost is
-  the thing the tutorial is currently built on ([11-tutorial.md](../spec/11-tutorial.md#intent)):
-  it teaches the real first round on no code path the game does not already take, and a pinned
-  draw is the first fabricated one. The narrow version that keeps that promise is to seed the
-  RNG rather than to script the outcome - `drawInvaderTerrains` is the only draw involved, and
-  a fixed seed for round one of an armed save makes the tutorial reproducible without inventing
-  a second board model
-
-### Balance questions
-
-- the Focus pill reads `25 Energy - Cooldown -2 Sec` at 1x and `-1 Sec` at 2x, because a rung is
-  a *beat* and the countdown beside it is drawn through the speed dial. If a playtest says the
-  moving number confuses more than the matching one helps, the alternative is to quote beats on
-  the pill and leave seconds to the countdown - not to hardcode a figure for one dial position
-- the seven card Focus ladders are tuned but unplayed - see
-  [04-economy-formulas.md](../spec/04-economy-formulas.md#the-seven-card-ladders). The figures to
-  watch are the two past 6 000 (Accelerated Rot, Tsunami): both are priced as round-*length*
-  purchases against an Energy pool nothing has measured, and if a deep round turns out to bank
-  far more than that, the lever is the anchor band rather than the growth
-- the Innate's three Focus ladders (item 18) are a first pass, unmeasured against a played
-  round. The figure to watch is tier 3's opening rung at 25: it is the only rung in the game
-  priced above an unlock, and it is only defensible because tier 2's investment usually pays it
-- the auto-buy Focus loop (item 19) is unplayed. Two figures to watch: whether
-  `presence_river_deepens` at 5 lands too close to `presence_current_quickens` — the pair should
-  not arrive on the same Reclaim, and this row is the one to move if they do — and whether
-  `value` order sends so much of every round into one ability's ladder that the per-ability
-  opt-out becomes mandatory rather than optional
-- general balancing pass
+*Empty as of 2026-08-26 — the ten lines that were here became items 27 to 36.*
 
 ---
 

@@ -27,6 +27,10 @@ node tests/run.js [name-filter]                     if node happens to be instal
 dozens of whole rounds finishes in milliseconds and produces the same board every run. Test
 files are listed by hand in `tests.html`; adding one means adding a `<script>` line.
 
+One suite is browser-only. `tests/ui.test.js` loads `ui.js` and drives real clicks, so it needs
+a document; under node it registers nothing rather than failing, and the node column above is
+that many checks short. The headless route is therefore the complete run.
+
 ## Round Setup Checks
 
 1. A fresh round starts with `round.status = "running"`, `round.blight = 0`,
@@ -279,6 +283,15 @@ The kill-first rule, shared by every ability and by the Dahan strike.
 24. It takes the **healthiest** unit of its type, leaving the wounded standing.
 25. Cities neither move nor drown, so a land holding only cities is not a legal target.
 26. A boxed-in coastal land is a legal target — the sea is always open.
+26a. Both halves carry a **fixed budget** — 3 pushed, 2 drowned — so a land holding more than
+    that is thinned rather than emptied, and the units left behind keep their own wounds. The
+    budget is spent in the push order: 4 towns and 5 explorers on a coast lose 2 towns and no
+    explorer, and inland the same land sends 3 towns and no explorer. A drowning past the
+    budget pays nothing extra: 2 towns is 4 Fear and 4 Energy however deep the stack was.
+26b. Because the sea's budget is 2, the auto-cast's "the coast the sea empties hardest" rung
+    can only discriminate **below** it. Two coasts each holding 2 or more pushable units tie at
+    2 removed, and the tie falls through to the lowest land id — so a coast holding eight
+    invaders does not outrank one holding two.
 
 ### The Innate Power
 
@@ -457,15 +470,17 @@ The kill-first rule, shared by every ability and by the Dahan strike.
     `presenceLocked` and `presenceLockedBtn`. See
     [05-progression.md](./05-progression.md#the-row-is-currently-locked).
 14. `auto_buy_abilities` spends the round's Energy on the bar each tick: the locked kit first,
-    cheapest before dearest, so a purse of 15 takes the 5 and the 10 and leaves the 20; then —
-    once `presence_river_deepens` opens the top rung — one Innate rung per tick, never two, and
-    never before the kit is bought. Bought mid-round
+    cheapest before dearest, so a purse of 15 takes the 5 and the 10 and leaves the 20; then one
+    Innate rung per tick, never two, and never before the kit is bought — with no Presence row
+    involved, since `presence_river_deepens` opens Focus rather than the bar. Bought mid-round
     it spends nothing until the next round starts, like every other automation. What it buys
     arrives ready and can be cast by an automation on the same tick.
 14b. **The auto-buy dial** (`tests/autobuy.test.js`, [05-progression.md](./05-progression.md#auto-buy)):
-    - `off` spends nothing at all; `unlocks` buys the kit and stops before the Innate — tiers
-      and Focus both ride the top rung, so neither is bought a rung down. The retired `tiers`
-      rung is refused by the setter, and a save holding it loads as the top rung.
+    - `off` spends nothing at all; `unlocks` buys the whole ability bar — the kit **and** the
+      Innate's tiers — and no Focus, which is what the top rung adds. Without
+      `presence_river_deepens` the Innate still climbs to the top of its ladder, one rung a
+      tick, and nothing goes into Focus. The retired `tiers` rung is refused by the setter, and
+      a save holding it loads as the top rung.
     - The dial defaults to the top rung and is **clamped by ownership, not by the stored value**:
       a fresh game reads `focus` as the preference and behaves at `unlocks`, and buying the
       Presence row turns it on with no second click. An unknown mode is refused by the setter.
@@ -477,8 +492,9 @@ The kill-first rule, shared by every ability and by the Dahan strike.
       top rung the cap decides how far the Innate climbs: set to Focus nothing is banked for it and
       the reserve is 0, set to Tier 2 the 40 is banked and the climb is wanted. Reaching the target
       hands the Energy back to Focus — the reserve drops to 0 with no second rule. A target two
-      rungs up still climbs one rung per tick. **Below the top rung there is nothing to divide**:
-      at `unlocks` no tier is bought whatever the cap says, and nothing is banked toward one. The
+      rungs up still climbs one rung per tick. **Below the top rung there is nothing for it to
+      divide**: at `unlocks` the tiers are the only claim, so a cap of 1 is ignored — the climb
+      is wanted, the next rung is banked for, and the Innate rises with no Focus bought. The
       top of the ladder stops it. It binds the automation only — `upgradeAbility`
       still works by hand — and what it refuses reaches Focus in the same tick.
     - Focus **drains** the purse rather than stepping, stops exactly on each ability's floor, and
@@ -802,6 +818,11 @@ before the auto-cast toggle existed. The rule they enforce is in
 
 ## UI Checks
 
+Checks 3, 6 and 7 are asserted by `tests/ui.test.js`, along with the click path that puts a
+land under a legal target in the first place — arm, dim, refuse, cast, cancel. The rest of this
+list is still read by eye: it is about what a person can see, which is the one thing a headless
+assertion is bad at.
+
 1. The Blight meter, wave timer, and Dahan strike timer are visible without opening any panel,
    at all times while a round is running.
 2. Every ability's state (locked with its price, ready, on cooldown with remaining time, or
@@ -929,7 +950,7 @@ before the auto-cast toggle existed. The rule they enforce is in
 
 ## Current Validation Status
 
-**739 automated checks.** Coverage by file:
+**777 automated checks.** Coverage by file:
 
 | File | Covers |
 | --- | --- |
@@ -957,22 +978,42 @@ before the auto-cast toggle existed. The rule they enforce is in
 | `tests/defense.test.js` | Defense: what it absorbs, when each layer lapses, in what order, and what The Shore Holds gives back |
 | `tests/landstate.test.js` | Land state precedence (06) |
 | `tests/tutorial.test.js` | The tutorial: the clock hold and its hand-over, the step triggers and the wait, Skip and Replay, persistence (11) |
+| `tests/ui.test.js` | The view's click wiring: arm, dim, illegal click, legal click, cancel, and that the land bars patch in place (06). **Browser only** |
 
 `tests/compat.test.js` is the only suite that reads a fixture rather than building its state
 from the engine. `tests/fixtures/` holds that one file; it is not scanned by either runner, so
 the browser harness loads it by an explicit `<script>` tag ahead of the suite that reads it.
 
+`tests/ui.test.js` is the only suite that is not engine-only, and the only one that does not
+run under node. It is loaded from `tests.html` behind `tests/uistage.js`, which creates the
+elements `ui.js` asks the document for, swaps `localStorage` for an in-memory stand-in so no
+run of the suite can read or overwrite the player's save, and holds off the view's own 100ms
+clock so nothing writes to the board a check is arranging. What it asserts is the wiring —
+which handler is on which element and what a click does to state — never the layout, which is
+`index.html`'s and is still verified by eye.
+
+The real page cannot be driven here instead: a `file://` document gets an opaque origin, so an
+iframe's `contentDocument` reads null and `fetch`/XHR are refused. Copying `index.html`'s
+markup into `tests.html` was the other option and is the one this project already learned not
+to take — the layout fixture carried a duplicate once and it went stale the first time the
+layout moved, which is why `vis.js` paints over the real page instead.
+
 Not automated, and verified by hand instead:
 
 - Rendering itself — that the island draws, that chips sit on their lands, that colours are
   tellable apart. Screenshots via headless Edge, not assertions.
-- The click wiring was verified end to end by driving the real controls in a headless
-  browser (arm, dim, illegal click, legal click, cancel; for the pacing controls: the
-  gate at a fresh game, the call, each speed button, the auto toggle, and the labels in both
-  languages; and for export/import: the download the button produces, that same file fed back
-  through the picker, a declined confirm leaving the run untouched, and an edited file and a
-  junk file each refused with their own message), but those probes were not kept as standing
-  tests; they need a DOM the harness does not currently build.
+- The targeting wiring **is automated now** — `tests/ui.test.js`, over the stage described
+  above: arm, the dim, an illegal click refused, a legal click cast, the cancel, the keyboard
+  path, and the selection the cancel gives back. Each of those was checked by breaking the
+  handler it names and confirming the check fails; the one guard that survives its own removal
+  is ui.js's legality test before `resolveAbilityTarget`, because the engine refuses an illegal
+  target as well.
+- The rest of the click wiring is still by hand, driven in a headless browser and not kept:
+  for the pacing controls, the gate at a fresh game, the call, each speed button, the auto
+  toggle, and the labels in both languages; for export/import, the download the button
+  produces, that same file fed back through the picker, a declined confirm leaving the run
+  untouched, and an edited file and a junk file each refused with their own message. The stage
+  could carry these too — nothing about them is harder than targeting was.
 - The auto-cast switch on the card, for the same reason. Driven in headless Edge over the
   `?vis` fixture with two automations owned and one of them off: the three card shapes render
   as specified, the switch reads its state from `ui.autoCast` rather than from the markup, a

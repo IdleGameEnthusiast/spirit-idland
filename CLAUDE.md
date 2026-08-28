@@ -107,3 +107,9 @@ writes log lines; the UI only displays them.
   in tests; never assert on a distribution.
 - `?vis` renders are **not** deterministic — the card offer is drawn at random. Exclude it
   when diffing DOM output.
+- One suite is not engine-only. `tests/ui.test.js` loads `ui.js` over `tests/uistage.js`, which
+  builds the elements the view asks for, swaps `localStorage` for an in-memory stand-in so a
+  test run can never read or overwrite a real save, and holds off the view's own clock. It
+  asserts wiring — which handler is on which element — never layout. **Browser only**: under
+  node it registers nothing, so the headless route is the complete run. `uistage.js` must never
+  be loaded by `index.html`.

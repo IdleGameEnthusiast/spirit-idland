@@ -727,6 +727,94 @@
     assertEqual(state.abilities.wash_away.cooldownRemaining, 0, "cooldown unspent");
   });
 
+  /* A stack deeper than the ability's budget. Both halves of Wash Away carry a fixed count -
+   * 3 pushed, 2 drowned - so a land holding more than that is the ordinary case on a late
+   * wave rather than an edge, and what the cast leaves behind is as much of the rule as what
+   * it takes. Nothing here is new behaviour; it is the budget being pinned down. */
+
+  test("wash away: a coast holding more than the sea's budget loses exactly the budget", () => {
+    const { state } = fullKit();
+    clearBoard(state);
+    state.round.fearEarned = 0;
+    state.resources.energy = 0;
+    setLand(state, "1", { explorers: 5, towns: 4, cities: 1 }, 0);
+
+    engine.triggerAbility(state, "wash_away");
+    assert(engine.resolveAbilityTarget(state, "1"), "a full coast still resolves");
+
+    assertEqual(state.invaders["1"].towns, 2, "the sea took 2 of the 4 towns, towns first");
+    assertEqual(state.invaders["1"].explorers, 5, "the budget ran out before the explorers");
+    assertEqual(state.invaders["1"].cities, 1, "and never reaches a city");
+    assertEqual(state.round.fearEarned, 4, "two towns at power 2 - a deep stack pays no more");
+    assertEqual(state.resources.energy, 4, "and the same again in Energy");
+
+    assertEqual(healthOf(state, "1", "explorers").length, 5, "the wound arrays still match the counts");
+    assertEqual(healthOf(state, "1", "towns").length, 2, "at the type the sea actually emptied");
+  });
+
+  test("wash away: an inland stack deeper than the push moves 3 and leaves the rest standing", () => {
+    const { state } = fullKit();
+    clearBoard(state);
+    state.invader = { build: [], explore: [] };
+    setLand(state, "6", { explorers: 5, towns: 4, cities: 1 }, 0);
+
+    engine.triggerAbility(state, "wash_away");
+    assert(engine.resolveAbilityTarget(state, "6"), "a full land still resolves");
+
+    assertEqual(state.invaders["6"].towns, 1, "3 of the 4 towns left");
+    assertEqual(state.invaders["6"].explorers, 5, "no explorer moved - the towns spent the budget");
+    assertEqual(state.invaders["6"].cities, 1, "the city is built in");
+
+    assertEqual(state.invaders["2"].towns, 3, "and all three arrived in one land");
+    assertEqual(healthOf(state, "2", "towns").length, 3, "with their wound array sized to match");
+  });
+
+  test("wash away: from a deep stack the sea still takes the healthiest it can reach", () => {
+    const { state } = fullKit();
+    clearBoard(state);
+    setLand(state, "3", { towns: 5 }, 0);
+    woundUnit(state, "3", "towns", 0, 1);
+    woundUnit(state, "3", "towns", 1, 1);   // two towns at 1 health, three at 2
+
+    engine.triggerAbility(state, "wash_away");
+    engine.resolveAbilityTarget(state, "3");
+
+    assertDeepEqual(
+      healthOf(state, "3", "towns"),
+      [1, 1, 2],
+      "the two whole towns drowned; a deeper stack does not talk the water into a wounded one"
+    );
+  });
+
+  test("wash away: a deep inland stack with nowhere open still moves its 3", () => {
+    const { state } = fullKit();
+    clearBoard(state);
+    // Land 8 borders only 5, 6 and 7. Fill all three, so the push has to stack.
+    setLand(state, "8", { explorers: 6 }, 0);
+    for (const id of ["5", "6", "7"]) setLand(state, id, { explorers: 2 }, 0);
+
+    engine.triggerAbility(state, "wash_away");
+    assert(engine.resolveAbilityTarget(state, "8"), "boxed in is still castable");
+
+    assertEqual(state.invaders["8"].explorers, 3, "3 of the 6 left");
+    assertEqual(state.invaders["5"].explorers, 5, "onto the lowest of the occupied neighbours");
+    assertEqual(healthOf(state, "5", "explorers").length, 5, "wound array sized to the stack it joined");
+  });
+
+  test("wash away: a deep stack of cities gives the water only the one town", () => {
+    const { state } = fullKit();
+    clearBoard(state);
+    setLand(state, "3", { cities: 4, towns: 1 }, 0);
+
+    assert(engine.abilityLegalLand(state, "wash_away", "3"), "one town is enough to make it legal");
+
+    engine.triggerAbility(state, "wash_away");
+    engine.resolveAbilityTarget(state, "3");
+
+    assertEqual(state.invaders["3"].towns, 0, "the town went");
+    assertEqual(state.invaders["3"].cities, 4, "and the budget's second point found nothing it could carry");
+  });
+
   /* ---------------------------------------------------------------- *
    * The Innate Power                                                   *
    * ---------------------------------------------------------------- */

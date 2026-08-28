@@ -30,9 +30,8 @@
   }
 
   // Refuse Focus everywhere, so the purse after a tick says what the tier loop alone spent.
-  // The tiers are bought at the top rung of the dial and nowhere else (see AUTO_BUY_MODES), so
-  // a test about the cap has to run there - and at that rung Focus would otherwise drain
-  // whatever the tiers left behind.
+  // The cap only binds at the top rung of the dial (see AUTO_BUY_MODES), so a test about it has
+  // to run there - and at that rung Focus would otherwise drain whatever the tiers left behind.
   const refuseAllFocus = (state) => {
     for (const id of engine.unlockedAbilityIds(state)) engine.setAutoBuyFocusAllowed(state, id, false);
   };
@@ -78,9 +77,12 @@
     assertEqual(state.resources.energy, 500, "the purse is untouched");
   });
 
-  test("auto-buy dial: unlocks-only stops before the Innate", () => {
+  test("auto-buy dial: the unlocks rung buys the whole ability bar, and no Focus", () => {
+    // The kit *and* the Innate's tiers: both are the bar's own finite prices, and neither is
+    // what `presence_river_deepens` sells. Focus is - and it is the one thing not bought here.
     const { state } = newGame();
     grantUpgrade(state, "auto_buy_abilities");
+    grantPresence(state, "presence_current_quickens");
     state.resources.energy = 500;
     engine.setAutoBuyMode(state, "unlocks");
 
@@ -89,8 +91,26 @@
     for (const abilityId of ["rivers_bounty", "flash_floods", "wash_away"]) {
       assert(engine.abilityIsUnlocked(state, abilityId), `${abilityId} was still bought`);
     }
-    assertEqual(engine.abilityTier(state, "innate_power"), 0, "and the tier ladder is left alone");
-    assertEqual(state.resources.energy, 500 - 35, "only the three unlocks were paid for");
+    assertEqual(engine.abilityTier(state, "innate_power"), 1, "and the Innate took its rung");
+    assertEqual(totalFocusSpent(state), 0, "Focus is what the top rung is for");
+    assertEqual(state.resources.energy, 500 - 35 - 40, "the three unlocks and the one tier");
+  });
+
+  test("auto-buy dial: the Innate climbs without the Presence row that opens Focus", () => {
+    // What the user of the row does not own is the unbounded sink, not the ability bar. A bot
+    // that bought the kit and then stopped one tier short of an Innate already in hand would
+    // be quitting half way, not withholding a feature.
+    const { state } = newGame();
+    unlockAllAbilities(state);
+    grantUpgrade(state, "auto_buy_abilities");
+    assert(!engine.autoBuyFocusUnlocked(state), "the row is not owned");
+    state.resources.energy = 1000;
+
+    engine.resolveAutoBuyAbilities(state);
+    assertEqual(engine.abilityTier(state, "innate_power"), 1, "tier 2 out of the round's Energy");
+    engine.resolveAutoBuyAbilities(state);
+    assertEqual(engine.abilityTier(state, "innate_power"), 2, "and tier 3 on the tick after");
+    assertEqual(state.resources.energy, 1000 - 40 - 150, "only the two rungs, nothing into Focus");
   });
 
   test("auto-buy dial: the retired tiers rung is not a rung any more", () => {
@@ -202,9 +222,9 @@
 
   /* 05-progression.md#where-the-energy-goes.
    *
-   * The cap divides the Energy between two claims, and both are only live at the top rung of
-   * the dial: below it neither the tiers nor Focus are bought at all, so there is nothing there
-   * for a split to divide. */
+   * The cap divides the Energy between two claims, tiers and Focus, and only the top rung of
+   * the dial has both: one rung down the tiers are still bought and Focus is not, so there is
+   * nothing for a split to divide and the tiers take the lot. */
 
   test("auto-buy split: at the focus rung the cap decides how far the Innate climbs", () => {
     const state = autoFocusReady(0);
@@ -240,18 +260,21 @@
     assert(!engine.autoBuyTierWanted(state, "innate_power"), "then it stops at the target");
   });
 
-  test("auto-buy split: below the focus rung there is no Innate to divide anything with", () => {
-    // The unlocks rung says so on its face - "Unlocks (except Innate)". Nothing is banked for a
-    // tier there, because nothing is going to buy one.
+  test("auto-buy split: below the focus rung there is nothing for the cap to divide", () => {
+    // The cap is a split, and a split needs two claims. One rung down Focus is not being
+    // bought, so the tiers are the only claim on the Energy and they take it whatever the cap
+    // says - which is also why the row that sets it is not drawn there.
     const state = autoFocusReady(1000);
     engine.setAutoBuyMode(state, "unlocks");
-    engine.setAutoBuyTierCap(state, 3);
+    engine.setAutoBuyTierCap(state, 1);
+
+    assert(engine.autoBuyTierWanted(state, "innate_power"), "the climb is wanted regardless");
+    assertEqual(engine.autoBuyReserve(state), 40, "and the next rung is what the round saves for");
 
     engine.resolveAutoBuyAbilities(state);
 
-    assertEqual(engine.abilityTier(state, "innate_power"), 0, "the Innate was left where it was");
-    assertEqual(engine.autoBuyReserve(state), 0, "and nothing is banked toward it");
-    assertEqual(state.resources.energy, 1000, "the kit was already bought, so nothing was spent");
+    assertEqual(engine.abilityTier(state, "innate_power"), 1, "the Innate climbed anyway");
+    assertEqual(totalFocusSpent(state), 0, "with no Focus for the cap to have handed it to");
   });
 
   test("auto-buy split: the top of the ladder stops it", () => {
@@ -650,9 +673,9 @@
     assertEqual(engine.autoBuyMode(loaded), "focus", "the dial opens at the top");
     assertEqual(engine.autoBuyTierCap(loaded), engine.abilityMaxTier("innate_power") + 1, "the cap at the ladder's top");
     assertEqual(engine.autoBuyFocusOrder(loaded), "value", "and the order at best-value");
-    // Which together mean: unlocks and nothing else until `presence_river_deepens` is bought,
-    // since the top rung is gated by a Presence row such a save cannot own - and the tiers and
-    // Focus both live on that rung.
+    // Which together mean: the ability bar and no Focus until `presence_river_deepens` is
+    // bought, since the top rung is gated by a Presence row such a save cannot own - and Focus
+    // is what lives on that rung.
     assertEqual(
       engine.autoBuyModeRank(loaded),
       engine.AUTO_BUY_MODES.indexOf("unlocks"),

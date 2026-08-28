@@ -644,9 +644,10 @@ place, above the ability bar.
   opens the sheet — see [The Innate's Energy split](#the-innates-energy-split) below. The sheet
   holds what is about the bot; where this round's Energy goes is about the purse.
 - **The Innate's tiers are not a rung.** The ladder is `off` / `unlocks` / `+ Focus`, and the
-  `unlocks` rung carries the caption *(except Innate)* — the one thing it deliberately leaves
-  out, decided by the split instead. Saying so on the rung is what keeps the removed rung from
-  reading as a lost feature.
+  tiers ride the `unlocks` rung with the rest of the ability bar — its caption reads *and Innate
+  tiers*, because nothing else on the sheet says where they are bought and the split above only
+  says how far. Saying so on the rung is what keeps the removed rung from reading as a lost
+  feature.
 - **The per-ability opt-outs use the auto-cast switch verbatim.** Both answer "may the
   automation touch this ability", one wave of the hand apart, and giving the second question a
   different shape would make them look like different kinds of decision. An ability with no
@@ -669,10 +670,12 @@ Focus | Innate Tier 2 | Innate Tier 3*. It sets `ui.autoBuy.innateCap` — see
 - **The option names carry "Innate"** — *Innate Tier 2*, not *Tier 2*. On the card the ability
   was the heading above it; in the purse nothing else names it, and a bare tier number beside an
   Energy total says nothing about what it is a tier of.
-- **Drawn only at the dial's top rung**, and that is the whole of the visibility rule. One rung
-  down the bot buys neither tiers nor Focus, so the control would be offering a choice between
-  two things that are not happening. It is gone entirely once the last tier is bought: with
-  nothing above the current tier there is no split left to make.
+- **Drawn only at the dial's top rung**, and that is the whole of the visibility rule. It is a
+  split rather than a cap, and a split needs two claims: one rung down the tiers are still
+  bought but Focus is not, so the row would be offering this round's Energy to something that
+  is not being bought — and the tiers take it all, which is what the hidden row would have said
+  anyway. It is gone entirely once the last tier is bought: with nothing above the current tier
+  there is no split left to make.
 - **The options are the tiers still above the current one**, read off the catalogue rather than
   written out, so the row shrinks as the Innate climbs and is gone once nothing is left to buy.
   A fourth tier would appear here without the file being touched.

@@ -372,12 +372,14 @@ removes. Each rung up is a stronger claim on the round than the one under it.
   spending damage to do it, and it costs the same on the fortieth wave as on the first while
   every damage number in the kit is losing ground to invader health. Its priority list is split
   the way the ability is: a Build threat the cast would empty, then the coast the sea empties
-  hardest, then an undefended land whose push lands on open ground holding Dahan, then the
-  thinnest defended land. The last two require the push to **land on open ground** — asked of
-  the destination itself, since cover now outranks openness in the destination rule. Wash Away
-  keeps that stricter test where the Innate has relaxed it: it moves a whole land at once, so a
-  stack it concentrates is a much bigger one, and the trade is one a player can see the cost of
-  and an automation cannot. Switchable off
+  hardest — which only picks a winner below the 2-unit budget; above it every coast removes
+  the same 2 and the tie goes to the lowest land id — then an undefended land whose push
+  lands on open ground holding Dahan, then the thinnest defended land. The last two require
+  the push to **land on open ground** — asked of the destination itself, since cover now
+  outranks openness in the destination rule. Wash Away keeps that stricter test where the
+  Innate has relaxed it: it moves a whole land at once, so a stack it concentrates is a much
+  bigger one, and the trade is one a player can see the cost of and an automation cannot.
+  Switchable off
   from the card without being un-bought — the reason the toggle exists at all, since 400 Fear
   used to remove the ability from active play permanently.
 The last two rows hand over the last two things still done by hand each round, and **nothing
@@ -402,10 +404,12 @@ all. See [the Presence catalogue](#the-presence-catalogue) below.
   this round's Energy spends itself on the
   ability bar: the locked kit abilities first, cheapest before dearest (5 / 10 / 20), then one
   rung of the Innate's tier ladder if the Energy is still there — and then, once
-  `presence_river_deepens` is owned, everything left over into Focus. **How far it goes is a
-  cumulative dial the player sets** (`ui.autoBuy.mode`, four rungs from `off` to `focus`), with
-  an Innate tier cap set on the Innate's own card — how far up its tiers the round's Energy goes
-  before the rest falls through to Focus — and a choice of which Focus rung to buy next; see
+  `presence_river_deepens` is owned, everything left over into Focus. The whole ability bar is
+  bought without that row; what it opens is Focus. **How far it goes is a cumulative dial the
+  player sets** (`ui.autoBuy.mode`, three rungs from `off` to `focus`), with an Innate tier cap
+  set in the Energy purse — how far up its tiers the round's Energy goes before the rest falls
+  through to Focus, and so read only where Focus is being bought — and a choice of which Focus
+  rung to buy next; see
   [05-progression.md](./05-progression.md#auto-buy). `baseCost` 200 — under the
   three ability automations it sits beside, because what it sells is less than they do. It
   spends Energy the round was already going to spend, in the order
@@ -471,7 +475,7 @@ row without it is a one-off whatever else the record says — see
 | id | does | cost |
 | --- | --- | --- |
 | `presence_current_quickens` — *Die Strömung eilt* / The Current Quickens | unlocks Focus directly — no Fear row, `abilityFocusUnlocked` reads it | 5 |
-| `presence_river_deepens` — *Der Fluss gräbt tiefer* / The River Runs Deeper | opens auto-buy's top rung — no Fear row, `autoBuyFocusUnlocked` reads it | 5 |
+| `presence_river_deepens` — *Der Fluss gräbt tiefer* / The River Runs Deeper | opens auto-buy's top rung, which is Focus — no Fear row, `autoBuyFocusUnlocked` reads it | 5 |
 | `presence_dahan_endure` — *Die Dahan halten stand* / The Dahan Endure | permits the claim on a full `dahan_remember` — no Fear row, `dahanStrengthUnlocked` reads it. **Carries `locked: true`: drawn, but not for sale** — see [05-progression.md](./05-progression.md#the-row-is-currently-locked) | 8 |
 | `presence_shore_holds` — *Das Ufer hält* / The Shore Holds | opens the `shore_holds` Fear row — the one row in the catalogue that gates a Fear row rather than granting or replacing one, read through `upgradeGateOpen` | 15 |
 
